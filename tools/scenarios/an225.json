@@ -1,0 +1,12 @@
+{
+  "start": {"seconds": 78, "events": [[0, "apu", 1], [16, "starter3", 1], [26, "fuel3", 1], [43, "starter4", 1], [53, "fuel4", 1]]},
+  "allsix": {"seconds": 60, "events": [[0, "warm", 1], [0, "fuel1", 0], [0, "fuel6", 0], [18, "starter1", 1], [28, "fuel1", 1], [30, "starter6", 1], [40, "fuel6", 1]]},
+  "steps": {"seconds": 40, "events": [[0, "warm", 1], [6, "throttle", 0.3], [14, "throttle", 0.6], [22, "throttle", 1], [33, "throttle", 0]]},
+  "behind": {"seconds": 22, "options": {"view": "behind"}, "events": [[0, "warm", 1], [4, "throttle", 0.5], [10, "throttle", 1]]},
+  "beside": {"seconds": 22, "options": {"view": "beside"}, "events": [[0, "warm", 1], [4, "throttle", 0.5], [10, "throttle", 1]]},
+  "hold": {"seconds": 28, "options": {"view": "hold"}, "events": [[0, "warm", 1], [6, "throttle", 0.4], [12, "throttle", 1], [23, "throttle", 0]]},
+  "cockpit": {"seconds": 22, "options": {"view": "cockpit"}, "events": [[0, "warm", 1], [4, "throttle", 0.5], [10, "throttle", 1]]},
+  "takeoff": {"seconds": 50, "options": {"view": "runway"}, "events": [[0, "warm", 1], [0, "throttle", 1], [0, "brake", 0], [8, "takeoff", 1]]},
+  "reverse": {"seconds": 20, "options": {"view": "beside"}, "events": [[0, "warm", 1], [1, "reverse", 1], [4, "throttle", 0.8], [14, "throttle", 0]]},
+  "flyby": {"seconds": 36, "events": [[0, "warm", 1], [0, "throttle", 0.9], [8, "flyby", 1]]}
+}

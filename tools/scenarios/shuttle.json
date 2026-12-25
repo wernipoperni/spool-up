@@ -1,0 +1,12 @@
+{
+  "start": {"seconds": 58, "events": [[0, "throttle", 0.75], [2, "apu", 1], [14, "vents", 1], [19, "water", 1], [25, "sparks", 1], [28.4, "fuel3", 1], [28.4, "fuel2", 1], [28.4, "fuel1", 1], [42, "starter", 1]]},
+  "steps": {"seconds": 44, "events": [[0, "vents", 1], [0, "water", 1], [0, "fuel1", 1], [0, "fuel2", 1], [0, "fuel3", 1], [0, "throttle", 0], [0, "warm", 1], [8, "throttle", 0.5], [14, "throttle", 1], [22, "starter", 1], [36, "fuel1", 0], [36, "fuel2", 0], [36, "fuel3", 0]]},
+  "single": {"seconds": 18, "events": [[0, "apu", 1], [0, "throttle", 0.75], [1, "fuel1", 1]]},
+  "abort": {"seconds": 34, "events": [[0, "vents", 1], [0, "water", 1], [0, "fuel1", 1], [0, "fuel2", 1], [0, "fuel3", 1], [0, "throttle", 0.75], [0, "warm", 1], [5, "fuel1", 0], [5, "fuel2", 0], [5, "fuel3", 0], [5, "water", 0], [5, "apu", 0]]},
+  "trench": {"seconds": 24, "options": {"view": "trench"}, "events": [[0, "vents", 1], [0, "water", 1], [0, "fuel1", 1], [0, "fuel2", 1], [0, "fuel3", 1], [0, "throttle", 1], [0, "warm", 1], [10, "starter", 1]]},
+  "crawlerway": {"seconds": 24, "options": {"view": "crawlerway"}, "events": [[0, "vents", 1], [0, "water", 1], [0, "fuel1", 1], [0, "fuel2", 1], [0, "fuel3", 1], [0, "throttle", 1], [0, "warm", 1], [10, "starter", 1]]},
+  "cabin": {"seconds": 40, "options": {"view": "cabin"}, "events": [[0, "throttle", 0.75], [2, "apu", 1], [13, "water", 1], [15, "sparks", 1], [17, "fuel3", 1], [17, "fuel2", 1], [17, "fuel1", 1], [28, "starter", 1]]},
+  "takeoff": {"seconds": 62, "options": {"view": "runway"}, "events": [[0, "vents", 1], [0, "water", 1], [0, "fuel1", 1], [0, "fuel2", 1], [0, "fuel3", 1], [0, "throttle", 1], [0, "warm", 1], [6, "takeoff", 1]]},
+  "flyby": {"seconds": 38, "events": [[0, "vents", 1], [0, "water", 1], [0, "fuel1", 1], [0, "fuel2", 1], [0, "fuel3", 1], [0, "throttle", 1], [0, "warm", 1], [3, "flyby", 1]]},
+  "fastpass": {"seconds": 24, "events": [[0, "vents", 1], [0, "water", 1], [0, "fuel1", 1], [0, "fuel2", 1], [0, "fuel3", 1], [0, "throttle", 1], [0, "warm", 1], [2, "flyby", {"speed": 250, "height": 200}]]}
+}

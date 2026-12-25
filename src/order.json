@@ -1,0 +1,26 @@
+{
+ "dsp": [
+  "dsp/core.js",
+  "dsp/turbofan.js",
+  "dsp/piston.js",
+  "dsp/merlin.js",
+  "dsp/b777.js",
+  "dsp/b1b.js",
+  "dsp/craft/*.js",
+  "dsp/desk.js"
+ ],
+ "test": [
+  "dsp/selftest.js"
+ ],
+ "ui": [
+  "ui/mesh.js",
+  "ui/models.js",
+  "ui/draw.js",
+  "ui/planes.js",
+  "ui/craft/*.js",
+  "ui/list.js",
+  "ui/english.js",
+  "ui/audio.js",
+  "ui/app.js"
+ ]
+}

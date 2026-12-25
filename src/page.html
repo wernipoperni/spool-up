@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spool up</title>
+<meta name="claude:search" content="Aircraft engine simulator: start a B-1B Lancer, Spitfire or Boeing 777 engine by hand and hear it in 5.1 surround, stereo or headphones.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Start real aircraft engines by hand and hear them, worked out live from their physics.">
+<meta name="color-scheme" content="dark">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="stage" aria-label="Cutaway drawing of the engine. Drag to turn it, scroll to zoom."></canvas>
+
+<div id="app">
+  <header>
+    <div class="title">
+      <h1 id="name"></h1>
+      <p id="engine"></p>
+      <button type="button" class="line" data-open="hangar">All aircraft <kbd>C</kbd></button>
+    </div>
+    <div class="sound">
+      <button type="button" id="speakers" data-open="sound" title="What each speaker plays right now. Click for sound settings.">
+        <i data-n="L"></i><i data-n="R"></i><i data-n="C"></i><i data-n="LFE"></i><i data-n="SL"></i><i data-n="SR"></i>
+      </button>
+      <button type="button" class="line" data-open="sound" id="mode">Sound</button>
+      <label class="vol"><span>Volume</span><input type="range" id="volume" min="0" max="1" step="0.01"></label>
+      <button type="button" class="line" id="mute" aria-pressed="false">Mute</button>
+    </div>
+  </header>
+
+  <section class="left" aria-label="Where you listen from">
+    <div class="ground">
+      <svg id="plan" aria-hidden="true"></svg>
+      <div id="views" role="radiogroup" aria-label="Listen from"></div>
+    </div>
+    <div class="sky">
+      <svg id="map" viewBox="-110 -160 220 320" aria-hidden="true"></svg>
+      <p><b id="speed"></b> <span id="height"></span></p>
+    </div>
+  </section>
+
+  <section id="todo" aria-label="Checklist">
+    <div class="cap"><h2>Checklist</h2><button type="button" class="line quiet" id="tongue" title="Language of the explanations"></button><button type="button" class="line quiet" id="fold" aria-expanded="true">Hide <kbd>L</kbd></button></div>
+    <ol id="lines"></ol>
+    <p id="byitself" class="small"></p>
+  </section>
+
+  <div id="hole"></div>
+
+  <section class="right" aria-label="Engine instruments">
+    <div id="gauges"></div>
+    <p id="fact"></p>
+  </section>
+
+  <div class="talk">
+    <p id="nosound" class="warn" hidden></p><p id="nogl" class="warn" hidden></p>
+    <p id="say" aria-live="polite"></p>
+    <p id="hear"></p>
+    <p class="small"><span id="which"></span><span id="slow"></span></p>
+  </div>
+
+  <section class="panel" aria-label="Controls">
+    <div class="acts">
+      <button type="button" class="big" id="auto">Start</button>
+      <button type="button" class="line" id="skip">Skip to idle <kbd>S</kbd></button>
+      <button type="button" class="line" id="takeoff">Take-off <kbd>T</kbd></button>
+      <button type="button" class="line" id="flyby">Fly-by <kbd>F</kbd></button>
+      <button type="button" class="line quiet" id="passing" data-open="pass" title="Speed and height of the fly-by"></button>
+      <button type="button" class="line" id="return" hidden>Back to the stand</button>
+      <button type="button" class="line quiet" data-open="keys">Keys <kbd>H</kbd></button>
+    </div>
+    <div id="switches"></div>
+    <div id="levers"></div>
+  </section>
+</div>
+
+<div id="gate">
+  <div>
+    <h2>Spool up</h2>
+    <p>Famous aircraft, cold and dark. You start them, switch by switch. Nothing here is a recording: every sound is worked out live from how the engine turns, burns and blows.</p>
+    <button type="button" class="big" id="power">Power on</button>
+    <p class="small">It gets loud. Start with your volume low.</p>
+  </div>
+</div>
+
+<dialog id="hangar" aria-label="All aircraft">
+  <div class="top"><h2>Aircraft</h2><p>Those on top can be started, the others are still waiting for their engines.</p><button type="button" class="line shut">Close</button></div>
+  <div id="cards"></div>
+  <details><summary>Photo credits</summary><p id="credits"></p></details>
+</dialog>
+
+<dialog id="sound" aria-label="Sound settings">
+  <div class="top"><h2>Sound</h2><button type="button" class="line shut">Close</button></div>
+  <fieldset class="modes"><legend>Speakers</legend>
+    <label><input type="radio" name="out" value="auto"> Automatic</label>
+    <label><input type="radio" name="out" value="5.1"> 5.1 surround</label>
+    <label><input type="radio" name="out" value="stereo"> Stereo</label>
+    <label><input type="radio" name="out" value="headphones"> Headphones</label>
+  </fieldset>
+  <p id="route" class="small"></p>
+  <label id="subrow" class="vol wide"><span>Subwoofer</span><input type="range" id="sub" min="-12" max="10" step="1"><output id="subdb"></output></label>
+  <div class="pair"><button type="button" class="line" id="test">Test speakers</button><button type="button" class="line" id="again">Reconnect</button></div>
+</dialog>
+
+<dialog id="pass" aria-label="Fly-by settings">
+  <div class="top"><h2>Fly-by</h2><button type="button" class="line shut">Close</button></div>
+  <label class="vol wide"><span>Speed</span><input type="range" id="passv" step="10"><output id="passvt"></output></label>
+  <label class="vol wide"><span>Height</span><input type="range" id="passh" min="0" max="100" step="0.5"><output id="passht"></output></label>
+  <p class="small">Fast and low is short and brutal. Slow or high builds up and rolls away for a long time.</p>
+  <div class="pair"><button type="button" class="line" id="passgo">Fly now</button><button type="button" class="line" id="passback">Reset</button></div>
+</dialog>
+
+<dialog id="keys" aria-label="Keys">
+  <div class="top"><h2>Keys</h2><button type="button" class="line shut">Close</button></div>
+  <dl>
+    <dt><kbd>Space</kbd></dt><dd>Start sequence, or shut down</dd>
+    <dt><kbd>S</kbd></dt><dd>Skip the start</dd>
+    <dt><kbd>L</kbd></dt><dd>Show or hide the checklist</dd>
+    <dt><kbd>Up</kbd> <kbd>Down</kbd></dt><dd>Levers</dd>
+    <dt><kbd>Page up</kbd> <kbd>Page down</kbd></dt><dd>Full power, idle</dd>
+    <dt><kbd>Shift</kbd> + drag</dt><dd>Move a single lever</dd>
+    <dt><kbd>1</kbd> to <kbd>6</kbd></dt><dd>Look into this engine</dd>
+    <dt><kbd>V</kbd></dt><dd>Listen from the next place</dd>
+    <dt><kbd>T</kbd>, <kbd>F</kbd></dt><dd>Take-off, fly-by</dd>
+    <dt><kbd>R</kbd>, <kbd>B</kbd></dt><dd>Reverse thrust, brake</dd>
+    <dt><kbd>P</kbd></dt><dd>Primer of the Spitfire</dd>
+    <dt><kbd>C</kbd></dt><dd>All aircraft</dd>
+    <dt><kbd>M</kbd></dt><dd>Mute</dd>
+  </dl>
+  <p class="small">Drag the engine to turn it, scroll to come closer, double click to go back.</p>
+</dialog>
+
+<script type="text/plain" id="dsp">/*DSP*/</script>
+<script>/*PHOTOS*/</script>
+<script>/*UI*/</script>
+</body>
+</html>
