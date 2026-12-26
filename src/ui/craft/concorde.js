@@ -4,14 +4,14 @@
   const { spin, up, fuels, FLY, END, pc, some, jetHear } = PlaneKit;
   const { PI, TAU, mix, clamp, M4, Mesh } = Geo, { kit, R0, R1 } = ModelKit;
 
-  const one = (k, de) => spin([k], 15, 65, 'Engine ' + k, k === 3 || k === 2 ? 'Air from the ground cart turns it.' : `Engine ${k === 4 ? 3 : 2} next to it lends the air.`, de, 42);
+  const one = (k, text) => spin([k], 15, 65, 'Engine ' + k, k === 3 || k === 2 ? 'Air from the ground cart turns it.' : `Engine ${k === 4 ? 3 : 2} next to it lends the air.`, text, 42);
   const hear = s => {
     const e = s.engines.reduce((a, b) => b.n1 > a.n1 ? b : a), t = s.engines.find(x => x.lit && !x.running);
     if (some(s, x => x.hot > 0.3)) return jetHear(s, {});
     if (s.noseMoves) return 'Hydraulics move the visor and the nose. The knock at the end is the lock.';
     if (e.ab > 0.1) return jetHear(s, {});
-    if (s.fly === null && s.speed < 31 && e.n1 > 97 && s.engines[3].n1 < 92) return 'Engine 4 is held back until 60 knots, as in the real one: air rolling off the wing would shake its blades.';
-    if (t) return 'The hollow howl is the air in the long pipe behind the young flame, the climbing whistle the compressor.';
+    if (s.fly === null && s.speed < 31 && e.n1 > 97 && s.engines[3].n1 < 92) return 'Engine 4 is held back until 60 knots, as on the real one: air rolling off the wing would shake its blades.';
+    if (t) return 'The hollow howl is the air in the long pipe behind the young flame, the climbing whistle is the compressor.';
     if (some(s, x => x.starter)) return s.engines.filter(x => x.running).length < 2 ? 'The diesel of the cart works hard now. Its air hisses through the hose and turns the shaft.' : 'The engine next door gives away some of its compressed air. That turns the shaft.';
     if (e.lit && e.n1 > 60) return 'Tearing: no slow air wraps this jet as on a modern airliner. It rips into still air at 2,700 km/h.';
     if (e.lit) return 'Idle: a hollow howl out of the long engine pipes, a thin whistle from the compressor in front.';
@@ -28,34 +28,34 @@
     levers: [1, 2, 3, 4].map(k => ({ c: 'throttle' + k, label: '' + k, main: 1 })).concat([{ c: 'nose', label: 'Nose', down: 1, stops: [0, 0.33, 0.67, 1], marks: [[0, 'Up'], [0.33, 'Visor'], [0.67, '5°'], [1, '12.5°']] }]), gate: 0.75, marks: [[0, 'Idle'], [0.75, 'Full'], [1, 'Reheat']],
     side: [{ c: 'brake', kind: 'toggle', label: 'Brake', on: 1 }],
     steps: [
-      { do: 'Ground air on', de: ['Leg den Schalter *Ground air* um.', 'Die Concorde hat kein kleines Hilfstriebwerk an Bord, das wäre nur Ballast. Darum steht ein Wagen mit dickem Dieselmotor neben ihr und bläst Druckluft durch einen Schlauch hinein. Wie Starthilfe beim Auto, nur mit Luft statt Strom.'], c: ['apu'], done: (s, u) => u.apu || some(s, e => e.running), ask: 'Switch on the ground air. A cart beside the aircraft delivers the air for the start.' },
-      { do: 'Ground air: wait for pressure', de: ['Nichts drücken, nur zuhören.', 'Der Diesel muss erst auf Touren kommen und den Schlauch füllen. Das ist wie bei einer Hüpfburg: Das Gebläse läuft sofort, aber erst nach einer Weile steht sie prall da.'], ready: () => false, done: s => s.apu.ready || some(s, e => e.running), now: s => pc(s.apu.n), bar: s => s.apu.n / 100, busy: s => `The diesel of the cart runs up, ${pc(s.apu.n)}.` },
+      { do: 'Ground air on', how: ['Flip the *Ground air* switch.', 'Concorde has no small extra engine on board: that would only be dead weight. So a truck with a big diesel engine stands next to it and blows compressed air in through a hose. Like jump-starting a car, only with air instead of electricity.'], c: ['apu'], done: (s, u) => u.apu || some(s, e => e.running), ask: 'Switch on the ground air. A cart beside the aircraft delivers the air for the start.' },
+      { do: 'Ground air: wait for pressure', how: ['Press nothing, just listen.', 'The diesel has to get up to speed first and fill the hose. Like a bouncy castle: the blower runs right away, but it takes a while until the castle stands firm.'], ready: () => false, done: s => s.apu.ready || some(s, e => e.running), now: s => pc(s.apu.n), bar: s => s.apu.n / 100, busy: s => `The diesel of the cart speeds up, ${pc(s.apu.n)}.` },
       ...one(3, [
-        ['Drück *Start* bei Engine 3.', 'Das ist das innere Triebwerk am rechten Flügel, mit dem fing man bei der echten Concorde an. Die Luft aus dem Schlauch dreht es an, wie ein Bach ein Mühlrad, noch ganz ohne Feuer.'],
-        ['Warte auf 15 %, dann *Fuel* bei Engine 3 nach oben.', 'Fuel ist das Kerosin, die Prozentzahl (N2) die Drehzahl im Inneren. Feuer braucht Luft, das kennst du vom Grill: Zu viel Anzünder, zu wenig Luft, und es lodert wild. Drück ruhig mal absichtlich zu früh.'],
-        ['Nichts drücken, es läuft allein hoch.', 'Die heiße Luft schießt hinten raus und dreht dabei ein Schaufelrad. Das sitzt mit den Schaufeln vorne auf einer Stange, und die saugen neue Luft an, so geht es immer weiter. Das hohle Heulen klingt wie Wind, der nachts durch einen Schornstein zieht.']]),
+        ['Press *Start* for engine 3.', 'This is the inner engine on the right wing, the one they started with on the real Concorde. The air from the hose turns it like a stream turns a mill wheel, still with no fire at all.'],
+        ['Wait for 15%, then flip *Fuel* up for engine 3.', 'The fuel is kerosene, and the percentage (N2) is the speed of the inner part. Fire needs air, just like a barbecue: too much lighter fluid, too little air, and it flares up wildly. Go ahead and press it too early on purpose.'],
+        ['Press nothing, it speeds up by itself.', 'The hot air shoots out at the back and turns a wheel of blades on its way. That wheel sits on one shaft with the blades at the front, and those suck in new air, so it goes on and on. The hollow howl sounds like wind blowing through a chimney at night.']]),
       ...one(2, [
-        ['Drück *Start* bei Engine 2.', 'Das innere am linken Flügel. Immer nur eins auf einmal, der Wagen hat nur einen Schlauch voll Luft. Zwei Leute trinken ja auch schlecht aus einem Strohhalm.'],
-        ['Warte auf 15 %, dann *Fuel* bei Engine 2 nach oben.', 'Gleiches Spiel. Spitz danach die Ohren: Es klickt ein paarmal leise, das sind die Zündfunken. Dann ein dumpfer Schlag, und das Feuer brennt.'],
-        ['Nichts drücken, es läuft allein hoch.', 'Danach hat der Wagen seine Arbeit getan. Sein Diesel tuckert nur noch vor sich hin.']]),
+        ['Press *Start* for engine 2.', 'The inner one on the left wing. Only one at a time: the truck has just one hose full of air. Two people can’t drink through one straw either.'],
+        ['Wait for 15%, then flip *Fuel* up for engine 2.', 'Same again. Listen closely afterwards: a few quiet clicks, those are the sparks. Then a dull thud, and the fire is burning.'],
+        ['Press nothing, it speeds up by itself.', 'After that the truck has done its job. Its diesel just chugs along.']]),
       ...one(4, [
-        ['Drück *Start* bei Engine 4.', 'Jetzt kommt die Luft nicht mehr vom Wagen. Engine 3 direkt daneben läuft ja schon und gibt etwas von seiner Druckluft ab. Wie bei Kerzen: Mit der ersten zündest du die nächste an.'],
-        ['Warte auf 15 %, dann *Fuel* bei Engine 4 nach oben.', 'Wieder zuerst die Luft, dann das Kerosin, dann der Funke.'],
-        ['Nichts drücken, es läuft allein hoch.', 'Hör auf das dünne Pfeifen, das immer höher steigt. Das sind die Schaufeln vorne, die die Luft zusammendrücken.']]),
+        ['Press *Start* for engine 4.', 'Now the air no longer comes from the truck. Engine 3 right next to it is already running and shares some of its compressed air. Like candles: you light the next one with the first.'],
+        ['Wait for 15%, then flip *Fuel* up for engine 4.', 'Again air first, then fuel, then the spark.'],
+        ['Press nothing, it speeds up by itself.', 'Listen for the thin whistle that climbs higher and higher. Those are the blades at the front, squeezing the air together.']]),
       ...one(1, [
-        ['Drück *Start* bei Engine 1.', 'Das letzte, ganz links außen. Seine Luft leiht es sich bei Engine 2. Bei der echten Concorde kamen die beiden äußeren oft erst dran, wenn sie schon vom Flugsteig weggeschoben war.'],
-        ['Warte auf 15 %, dann *Fuel* bei Engine 1 nach oben.', 'Das kannst du jetzt im Schlaf.'],
-        ['Nichts drücken, es läuft allein hoch.', 'Gleich laufen alle vier. Keins dreht genau wie das andere, darum schwebt der Ton leise auf und ab, wie bei zwei Weckern, die auf dem Regal ticken: mal zusammen, mal gegeneinander.']]),
+        ['Press *Start* for engine 1.', 'The last one, far left. It borrows its air from engine 2. On the real Concorde the two outer ones often had to wait until it had been pushed back from the gate.'],
+        ['Wait for 15%, then flip *Fuel* up for engine 1.', 'By now you can do this in your sleep.'],
+        ['Press nothing, it speeds up by itself.', 'In a moment all four are running. None of them turns exactly like the others, so the sound floats gently up and down, like two alarm clocks ticking on a shelf: sometimes together, sometimes not.']]),
     ],
-    then: [{ do: 'Nose down to 5°', de: ['Zieh den Hebel *Nose*| rechts unten| auf 5°.', 'Die Nase ist so lang und spitz, dass die Piloten am Boden die Bahn kaum sehen würden. Also klappt man sie weg: Erst gleitet die Schutzscheibe nach unten, dann senkt sich die ganze Nase. Zum Landen geht sie noch tiefer.'], c: ['nose'], done: s => s.nose > 4.9 },
-      { do: 'Levers past the orange line', de: ['Schieb die vier Hebel| rechts unten| nach oben, über die orange Linie hinaus.', 'Bis zur Linie ist normales Vollgas, und schon das reißt die Luft in Fetzen. Darüber kommt der Nachbrenner, hier *Reheat*: Kerosin direkt in den heißen Strahl. Bei Passagierflugzeugen gab es das nur hier und bei der russischen Tu-144.'], main: 1, done: s => s.engines[0].ab > 0.1 }, { do: 'Take-off or Fly-by', de: FLY, act: 1 }, { do: 'Shut down: levers back, fuel off', de: END, main: 1, c: fuels(4), end: 1 }],
+    then: [{ do: 'Nose down to 5°', how: ['Pull the *Nose* lever| at the bottom right| to 5°.', 'The nose is so long and pointed that the pilots could hardly see the runway from the ground. So it’s folded out of the way: first the glass visor slides down, then the whole nose drops. For landing it goes even lower.'], c: ['nose'], done: s => s.nose > 4.9 },
+      { do: 'Levers past the orange line', how: ['Push the four levers| at the bottom right| up, past the orange line.', 'Up to the line is normal full power, and even that tears the air to shreds. Above it comes the afterburner, here called *Reheat*: fuel straight into the hot jet. Among airliners only this one and the Russian Tu-144 had it.'], main: 1, done: s => s.engines[0].ab > 0.1 }, { do: 'Takeoff or Fly-by', how: FLY, act: 1 }, { do: 'Shut down: levers back, fuel off', how: END, main: 1, c: fuels(4), end: 1 }],
     idle: 'All four idle. Push the levers past the gate for reheat.', hear,
-    dials: [['N1', 'n1', 110, ' %', 103], ['N2', 'n2', 110, ' %'], ['EGT', 'egt', 1000, ' °C']],
+    dials: [['N1', 'n1', 110, '%', 103], ['N2', 'n2', 110, '%'], ['EGT', 'egt', 1000, ' °C']],
     // needle nose, then the leading edge swings outwards in an S and rounds off at the tip
     body: [[44, 0], [43.2, 0.1], [40.5, 0.42], [37, 0.85], [33, 1.2], [29, 1.38], [25, 1.46], [21, 1.78], [17, 2.5], [13, 3.65], [9, 5.15], [5, 6.8], [1, 8.55], [-2, 9.95], [-5, 11.3], [-7, 12.1], [-9, 12.7], [-10.2, 12.8], [-11, 12.3], [-11.2, 1.35], [-13.6, 0.95], [-16.5, 0.35], [-17.7, 0]],
     pods: [5.8, 4.1, -4.1, -5.8].map(y => ({ x: 3.6, y: -y, w: 1.55, l: 15.2 })), box: [48, -50, 34], tail: null,
     pass: [520, 85, 300, 1100], // fly-by: km/h, metres, slowest, fastest
-    fly: 'Just after take-off, all four reheats lit: 520 km/h, 85 m above you.', speed: 1,
+    fly: 'Just after takeoff, all four reheats lit: 520 km/h, 85 m above you.', speed: 1,
     away: { runway: [430, 65], reach: 1350, size: 0.97, turn: 0.15 },
   };
 

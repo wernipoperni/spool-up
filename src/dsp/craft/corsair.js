@@ -102,7 +102,7 @@
         for (let j = 0; j < len; j++) { p += dp; const b = beat(p); PROP[j] += tmp[j] * (0.12 + b * 1.6); const g = 1 + deep * (0.27 - b); const u = j / len; L[j] *= g * mix(from0[0], to[0], u); R[j] *= (1 + deep * (0.27 - beat(p + 0.5))) * mix(from0[1], to[1], u); M[j] *= g; }
         gas.add(GUN, 1, len); for (const q of [crack, blast, thump, clank, vent, tick, jet]) q.add(GUN, len); clunk.add(WING, len); lock.add(WING, len); oil.add(WING, 1, len);
         // electric booster pump, and the hydraulics of the wings labouring against their weight
-        whirr[0].add(WING, 118 + 92 * pump, 0.0055 * pump, 0.12, len); whirr[1].add(WING, (118 + 92 * pump) * 3.02, 0.0045 * pump, 0.10, len); whirr[2].add(WING, (118 + 92 * pump) * 7.05, 0.0022 * pump, 0.14, len);
+        whirr[0].add(WING, 118 + 92 * pump, 0.0055 * pump, 0.45, len); whirr[1].add(WING, (118 + 92 * pump) * 3.02, 0.0045 * pump, 0.55, len); whirr[2].add(WING, (118 + 92 * pump) * 7.05, 0.0022 * pump, 0.60, len);
         const lift = 1 - 0.25 * Math.sin(fold * Math.PI); hyd[0].add(WING, 265 * lift + 160 * foldRun, 0.024 * foldRun, 0.16, len); hyd[1].add(WING, 790 * lift + 480 * foldRun, 0.012 * foldRun, 0.18, len);
       },
       state() {

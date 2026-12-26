@@ -68,8 +68,8 @@
       emitters: [inlet, nozzle, slots, belly, gear, air, pod], jets, firstView: 'beside', engines: [e], gts,
       flyby: { from: 1350, to: 1900, speed: 278, height: 40, side: 0, slant: 0.24, climb: 0.14, ref: 60 },
       views: {
-        beside: { at: [-8, 14, 0], ref: 15, facing: -Math.PI / 2 },
-        front: { at: [17, 3.2, 0], ref: 16, facing: Math.PI },
+        beside: { trim: 2, at: [-8, 14, 0], ref: 15, facing: -Math.PI / 2 },
+        front: { trim: -2.5, at: [17, 3.2, 0], ref: 16, facing: Math.PI },
         behind: { at: [-42, 17, 0], ref: 28, facing: -0.44 },
         cockpit: { inside: true },
         runway: { at: [330, 45, 0], ref: 48, fall: 1.15, facing: -Math.PI / 2 }, flyby: { fall: 0.85 },

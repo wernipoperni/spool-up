@@ -43,7 +43,7 @@
 
     const voice = list => list.map(([per, g, haze]) => ({ t: new Tone(sr, rng), per, g, haze })), drift = new Wander(rng, sr, 1.5);
     const howl = voice([[BLADES, 0.80, 0.14], [BLADES * 2, 0.26, 0.22], [BLADES - 1, 0.24, 0.12], [BLADES + 1, 0.20, 0.12], [1, 0.34, 0.08], [3, 0.20, 0.15]]), rush = new NoiseBank(sr, rng, 220, 9000, 1, 1.0);
-    const siren = voice([[1, 0.30, 0.05], [2.8, 0.85, 0.07], [5.6, 0.42, 0.10], [8.7, 0.55, 0.12], [17.4, 0.16, 0.2]]), grind = new NoiseBank(sr, rng, 180, 5000, 1, 1.2);
+    const siren = voice([[1, 0.50, 0.45], [2, 0.20, 0.55], [3, 0.14, 0.6], [5.6, 0.13, 0.65], [8.7, 0.10, 0.6]]), grind = new NoiseBank(sr, rng, 180, 5000, 1, 1.2);
     const clank = [165, 410, 890, 1730].map(f => new SVF().set(sr, f, 9)), nail = [1950, 3150, 4900].map((f, i) => new SVF().set(sr, f, 9 - i * 2));
 
     // Supercharger: the oil in the coupling slips, so its note glides after the engine instead of being locked to it.
@@ -53,11 +53,11 @@
       rush.shape(f => Math.exp(-Math.pow(Math.log2(f / (500 + 1900 * x)), 2) * 0.35)); rush.add(out, 0.016 * Math.pow(x, 2) * load, n);
     };
 
-    // Flywheel: two planet gears howl, every push on the crank is heard, and the clutch bites with a clank and a growl.
+    // Flywheel: a deep, rough whirr climbing to about 230 Hz, as on two tapes of wartime inertia starters; the planet gears are only a colour in it, every push on the crank is heard, and the clutch bites with a clank and a growl.
     const hand = (n, out) => {
       const x = fly / FULL; if (x < 0.004 && bite < 1e-4 && arm < 0.01) return;
       const turns = x * WHEEL / 60, push = Math.min(1, arm), rub = clamp(slip / 9000, 0, 1) * eng.starter;
-      for (const h of siren) h.t.add(out, turns * h.per, 0.092 * h.g * Math.pow(x, 1.25) * (0.8 + 0.35 * push + 0.6 * rub), h.haze);
+      for (const h of siren) h.t.add(out, turns * h.per, 0.060 * h.g * Math.pow(x, 1.25) * (0.8 + 0.35 * push + 0.6 * rub), h.haze);
       grind.shape(f => Math.exp(-Math.pow(Math.log2(f / (380 + 1300 * x)), 2) * 0.4)); grind.add(out, 0.010 * x * (0.4 + push) + 0.085 * rub, n);
       for (let j = 0; j < n; j++) { let v = 0; const e = bite * (j ? rng.next() * 0.16 : 1); bite *= 0.9975; for (const c of clank) { c.run(e); v += c.bp; } out[j] += v * 0.75; }
     };

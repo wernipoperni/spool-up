@@ -4,19 +4,19 @@
   const { pc, some, up, least, power, FLY, END, fuels, rush, jetHear } = PlaneKit;
 
   // One pair of engines. There is no starter button: the computer runs the whole start once the master is on.
-  const pair = (a, b, who, de) => {
+  const pair = (a, b, who, text) => {
     const list = [a, b], E = s => list.map(k => s.engines[k - 1]);
     return [
-      { do: `Engines ${a} + ${b}: Master on`, de: de[0], c: ['fuel' + a, 'fuel' + b], done: s => E(s).every(e => e.master), ask: `Engines ${a} and ${b}: only the master switches. The computer does the rest.` },
-      { do: `Engines ${a} + ${b}: wait for idle`, de: de[1], ready: () => false, done: up(list), now: s => pc(least(s, list)), bar: s => least(s, list) / 64, busy: s => {
+      { do: `Engines ${a} + ${b}: Master on`, how: text[0], c: ['fuel' + a, 'fuel' + b], done: s => E(s).every(e => e.master), ask: `Engines ${a} and ${b}: only the master switches. The computer does the rest.` },
+      { do: `Engines ${a} + ${b}: wait for idle`, how: text[1], ready: () => false, done: up(list), now: s => pc(least(s, list)), bar: s => least(s, list) / 64, busy: s => {
         const e = E(s).reduce((x, y) => y.n2 < x.n2 ? y : x), n = pc(e.n2);
-        return !e.starter && !e.lit ? e.n2 > 25 ? `${who}: still too fast, the computer waits until the core is slow enough. N2 ${n}.` : `${who}: the computer waits for starting air.` : !e.fuel ? `${who}: the computer has opened the air valves, the cores turn. N2 ${n}.` : !e.lit ? `${who}: 20 % reached. Sparks first, now the fuel goes in.` : e.starter ? `${who}: burning, the starters still help. N2 ${n} of 64 %.` : `${who}: the computer has let go of the starters. N2 ${n} of 64 %.`;
+        return !e.starter && !e.lit ? e.n2 > 25 ? `${who}: still too fast, the computer waits until the core is slow enough. N2 ${n}.` : `${who}: the computer waits for starting air.` : !e.fuel ? `${who}: the computer has opened the air valves, the cores turn. N2 ${n}.` : !e.lit ? `${who}: 20% reached. Sparks first, now the fuel goes in.` : e.starter ? `${who}: burning, the starters still help. N2 ${n} of 64%.` : `${who}: the computer has let go of the starters. N2 ${n} of 64%.`;
       } },
     ];
   };
 
   Planes.a380 = {
-    name: 'Airbus A380-800', engine: '4 x Engine Alliance GP7200', fact: 'Each fan is almost 3 m across and moves more than a tonne of air every second. Still it is one of the quietest big airliners.',
+    name: 'Airbus A380-800', engine: '4 x Engine Alliance GP7200', fact: 'Each fan is almost 3 m across and moves more than a tonne of air every second. And yet it’s one of the quietest big airliners.',
     count: 4, sides: ['left outer', 'left inner', 'right inner', 'right outer'], pick: 1, auto: 'Start all four', view: 'front', quit: ['bleed'], offText: 'Masters off.', warmSet: { apu: 1, ignition: 1, fuel1: 1, fuel2: 1, fuel3: 1, fuel4: 1 },
     views: [['front', 'In front', [37.5, 0]], ['beside', 'Beside engine 1', [4, -40]], ['behind', 'Behind', [-56, -30]], ['cabin', 'Seat over the wing', [1, -2.2]], ['cockpit', 'Cockpit', [28.5, 0]]],
     groups: [
@@ -24,39 +24,39 @@
       { title: 'Engine start', items: [{ c: 'ignition', kind: 'knob', label: 'Ign / Start', tip: 'Selector for the start. Wakes the engine computers. Without it the master switches start nothing.' }] },
       ...[1, 2, 3, 4].map(k => ({ title: 'Engine ' + k, items: [{ c: 'fuel' + k, kind: 'guard', label: 'Master', tip: 'One switch for everything: air valve, starter, spark and fuel follow by themselves.' }] })),
     ],
-    levers: [1, 2, 3, 4].map(k => ({ c: 'throttle' + k, label: '' + k, main: 1 })).concat([{ c: 'flaps', label: 'Flaps', stops: [0, 0.25, 0.5, 0.75, 1], down: 1, marks: [[0, '0'], [1, 'Full']] }]), marks: [[0, 'Idle'], [1, 'Take-off']],
-    side: [{ c: 'reverse', kind: 'toggle', label: 'Reverse', tip: 'Only the two inner engines, 2 and 3, have reverse thrust. The outer ones hang over the grass and would blow stones about, so they stay at idle.' }, { c: 'brake', kind: 'toggle', label: 'Brake', on: 1 }],
+    levers: [1, 2, 3, 4].map(k => ({ c: 'throttle' + k, label: '' + k, main: 1 })).concat([{ c: 'flaps', label: 'Flaps', stops: [0, 0.25, 0.5, 0.75, 1], down: 1, marks: [[0, '0'], [1, 'Full']] }]), marks: [[0, 'Idle'], [1, 'Takeoff']],
+    side: [{ c: 'reverse', kind: 'toggle', label: 'Reverse', tip: 'Only the two inner engines, 2 and 3, have reverse thrust. The outer ones hang over the grass and would blow stones around, so they stay at idle.' }, { c: 'brake', kind: 'toggle', label: 'Brake', on: 1 }],
     steps: [
       ...power('APU', 'Switch on the APU, the small turbine in the tail. It makes the starting air.', [
-        ['Leg den Schalter *APU* um.', 'Die APU ist ein kleines Hilfstriebwerk ganz hinten im Heck. Sie macht Strom und Druckluft. Ohne Druckluft bewegt sich an den vier großen Triebwerken nichts, wie bei einer Luftpumpe, die keiner drückt.'],
-        ['Nichts drücken, nur zuhören.', 'Sie muss erst selbst auf volle Drehzahl kommen. Diese hier ist so kräftig, dass sie nachher zwei große Triebwerke gleichzeitig andrehen kann.']]),
-      { do: 'Selector to Ign / Start', de: ['Dreh den Knopf *Ign / Start*.', 'Damit sagst du den Computern Bescheid: Gleich geht es los. Jedes Triebwerk hat seinen eigenen Computer. Der wacht jetzt auf und prüft sich selbst. Zu hören ist noch nichts.'], c: ['ignition'], done: (s, u) => u.ignition || s.engines.every(e => e.running), ask: 'Turn the selector to "Ign / Start". It wakes the engine computers.' },
+        ['Flip the *APU* switch.', 'The APU is a small extra engine at the very back of the tail. It makes electricity and compressed air. Without compressed air nothing moves in the four big engines, like a bicycle pump that nobody pushes.'],
+        ['Press nothing, just listen.', 'It has to reach full speed first. This one is strong enough to start two big engines at once.']]),
+      { do: 'Selector to Ign / Start', how: ['Turn the *Ign / Start* knob.', 'This tells the computers: here we go. Every engine has its own computer. It wakes up now and checks itself. There’s nothing to hear yet.'], c: ['ignition'], done: (s, u) => u.ignition || s.engines.every(e => e.running), ask: 'Turn the selector to "Ign / Start". It wakes the engine computers.' },
       ...pair(1, 2, 'Engines 1 and 2', [
-        ['Leg bei Engine 1 und Engine 2 *Master* um.', 'Mehr musst du nicht tun. Das ist das Besondere an diesem Flugzeug: Bei anderen passt du selbst auf, wann das Kerosin rein darf. Hier macht das der Computer, wie eine Waschmaschine, bei der du nur auf Start drückst.'],
-        ['Nichts drücken, hör dem Computer beim Arbeiten zu.', 'Erst zischt Druckluft und dreht das Innere an. Bei 20 % (N2, die Drehzahl innen) tickt der Funke, dann kommt Kerosin und es wummst leise. Bei 55 % lässt er den Anlasser los. Bei 64 % ist Leerlauf, dann brummt es dunkel.']]),
+        ['Flip *Master* for engine 1 and engine 2.', 'That’s all you have to do, and that’s what makes this aircraft special. In others you decide yourself when the fuel goes in. Here the computer does it, like a washing machine where you just press start.'],
+        ['Press nothing, listen to the computer at work.', 'First compressed air hisses and turns the inner part. At 20% (N2, the speed inside) the spark ticks, then fuel comes in and there’s a soft thump. At 55% it lets go of the starter. At 64% it idles, with a deep hum.']]),
       ...pair(3, 4, 'Engines 3 and 4', [
-        ['Jetzt *Master* bei Engine 3 und Engine 4.', 'Das Gleiche noch mal rechts. Immer zwei zusammen: Für alle vier auf einmal würde die Druckluft nicht reichen. Stell dir vor, du müsstest vier Luftballons gleichzeitig aufblasen.'],
-        ['Nichts drücken, sie laufen allein hoch.', 'Merkt der Computer, dass etwas nicht stimmt, dreht er das Kerosin von selbst wieder ab. Gleich brummen alle vier, jedes ein winziges bisschen anders. Darum schwebt der Ton.']]),
+        ['Now flip *Master* for engine 3 and engine 4.', 'The same again on the right. Always two together: there wouldn’t be enough compressed air for all four at once. Imagine having to blow up four balloons at the same time.'],
+        ['Press nothing, they speed up by themselves.', 'If the computer notices that something is wrong, it shuts the fuel off again by itself. In a moment all four are humming, each one a tiny bit differently. That’s why the sound seems to float.']]),
     ],
-    then: [{ do: 'All four levers up', de: ['Schieb die vier Hebel| rechts unten| nach oben. Die Pfeiltaste nach oben geht auch.', 'Mehr Kerosin, mehr Schub. Der meiste Schub kommt vom großen Propeller vorne, der ganz viel Luft langsam nach hinten schiebt. Viel Luft und wenig Tempo macht wenig Krach, darum rauscht es nur tief und weich.'], main: 1, done: s => s.engines[1].n1 > 88 }, { do: 'Take-off or Fly-by', de: FLY, act: 1 }, { do: 'Shut down: masters off', de: [END[0].replace('*Fuel*', 'alle vier *Master*'), END[1]], main: 1, c: fuels(4), end: 1 }],
+    then: [{ do: 'All four levers up', how: ['Push the four levers| at the bottom right| up. The up arrow key works too.', 'More fuel, more thrust. Most of the thrust comes from the big fan at the front, which pushes a lot of air backwards slowly. A lot of air at low speed makes little noise, so it only rushes, deep and soft.'], main: 1, done: s => s.engines[1].n1 > 88 }, { do: 'Takeoff or Fly-by', how: FLY, act: 1 }, { do: 'Shut down: masters off', how: [END[0].replace('lever', 'levers').replace('Lever', 'Levers').replace('*Fuel*', 'all four *Master*'), END[1]], main: 1, c: fuels(4), end: 1 }],
     idle: 'All four idle. Push the levers with the mouse or the arrow keys.',
     hear: s => {
       const e = s.engines[1], t = s.engines.find(x => x.lit && !x.running);
       if (s.flapsRun > 0.3 && e.n1 < 60) return 'The low whine: motors turn a long shaft through the wing and push the flaps out with it.';
       if (s.reverse && e.reverser > 0.5 && e.n1 > 45) return 'Reverse thrust, but only from engines 2 and 3. The outer two stay at idle.';
-      if (!t && some(s, x => x.master && !x.starter && !x.lit && x.n2 < 1)) return s.ignition ? 'A master switch is on, but there is no starting air yet. The computer waits.' : 'A master switch is on, but the selector is not at "Ign / Start". The computer waits.';
-      if (t) return t.n2 < 42 ? 'A soft thump, then the growl of the young flame. The rising whistle is the compressor.' : 'The dark hum that slides up to idle is the flame ring. Two engines, two hums, never quite the same.';
+      if (!t && some(s, x => x.master && !x.starter && !x.lit && x.n2 < 1)) return s.ignition ? 'A master switch is on, but there’s no starting air yet. The computer waits.' : 'A master switch is on, but the selector isn’t at "Ign / Start". The computer waits.';
+      if (t) return t.n2 < 42 ? 'A soft thump, then the growl of the young flame. The rising whistle is the compressor.' : 'The deep hum that slides up to idle is the flame ring. Two engines, two hums, never quite the same.';
       if (s.engines.some(x => x.starter && x.fuel)) return 'The ticking is the igniters, a spark every half second. The fuel is on its way.';
-      if (e.running && e.n1 < 30 && !some(s, x => x.starter)) return 'Idle: a dark hum that swells and fades, because no two engines turn equally fast.';
-      if (some(s, x => x.n1 > 45) && e.n1 < 86) return 'A soft wide rush: most of the air never sees the fire, it only flows round the hot core, cool and slow.';
+      if (e.running && e.n1 < 30 && !some(s, x => x.starter)) return 'Idle: a deep hum that swells and fades, because no two engines turn at exactly the same speed.';
+      if (some(s, x => x.n1 > 45) && e.n1 < 86) return 'A soft wide rush: most of the air never sees the fire, it only flows around the hot core, cool and slow.';
       return jetHear(s, { buzz: 86, apu: 'The APU, a small jet engine in the tail. It makes electricity and the compressed air for the start.', starter: 'The computer has opened the valve: compressed air drives a small turbine that turns the heavy core.', tip: n => rush(n / 100 * 2467 / 60 * Math.PI * 2.96, n / 100) }).replace('Buzz-saw:', 'A gentle buzz:');
     },
-    dials: [['N1', 'n1', 116, ' %', 111], ['N2', 'n2', 121, ' %'], ['EGT', 'egt', 1090, ' °C']],
+    dials: [['N1', 'n1', 116, '%', 111], ['N2', 'n2', 118.75, '%'], ['EGT', 'egt', 1077, ' °C']] /* limits of the GP7270, EASA sheet E.IM.E.026: N2 118.75 %, EGT 1,002 °C at take-off, where the red begins */,
     // nose rounder than on other airliners, wings 80 m from tip to tip with small fences at the ends
     body: [[33, 0], [32.7, 0.9], [31.8, 1.8], [30, 2.7], [27.5, 3.3], [24.5, 3.57], [15, 3.57], [11.5, 4.6], [-12.4, 36.8], [-13.6, 39.3], [-13.4, 39.9], [-17.6, 39.9], [-17.2, 38.8], [-11.4, 26], [-7.2, 14.2], [-7.6, 4.4], [-10.5, 3.57], [-19, 3.45], [-23.4, 2.6], [-33.4, 14.2], [-35.2, 15.2], [-37.3, 15.2], [-36.9, 13.4], [-32.6, 1.5], [-37.4, 0.6], [-38.2, 0.3], [-38.4, 0]],
     pods: [[2.4, 25.7], [9.4, 14.9], [9.4, -14.9], [2.4, -25.7]].map(([x, y]) => ({ x, y: -y, w: 3.5, l: 8.2 })), box: [44, -64, 44], tail: [-38, 0],
     pass: [290, 100, 250, 600], // fly-by: km/h, metres, slowest, fastest
-    fly: 'An A380 on departure passes 100 m over your head at 290 km/h. Listen how little noise 500 tonnes make.', speed: 0.93,
+    fly: 'An A380 on departure passes 100 m over your head at 290 km/h. Listen to how little noise 500 tonnes make.', speed: 0.93,
     away: { runway: [500, 82], reach: 950, size: 0.83, turn: 0.12 },
   };
 

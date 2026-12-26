@@ -9,12 +9,12 @@
   const one = (k, what, why, last) => {
     const e = s => s.engines[k - 1], who = `Engine ${k}`, want = s => { const x = e(s); return x.lit || x.n2 > FREE * 1.05 ? x.lit && !x.starter && x.n2 < HELP ? ['starter' + k] : [] : !x.starter ? ['starter' + k] : x.n2 >= AT && !x.fuel ? ['fuel' + k] : []; };
     return {
-      do: `${who}: Start, then fuel`, de: [what, why], c: ['starter' + k, 'fuel' + k], want, ready: s => want(s).length > 0, done: s => e(s).running || (!last && e(s).lit && !e(s).starter && e(s).n2 >= FREE * 0.98),
+      do: `${who}: Start, then fuel`, how: [what, why], c: ['starter' + k, 'fuel' + k], want, ready: s => want(s).length > 0, done: s => e(s).running || (!last && e(s).lit && !e(s).starter && e(s).n2 >= FREE * 0.98),
       now: s => pc(e(s).n2), bar: s => e(s).n2 / (!e(s).lit ? AT : last ? IDLE : FREE), ask: s => want(s)[0] === 'fuel' + k ? `${who}: fuel on.` : e(s).lit ? `${who}: the starter let go too early. Turn it on again.` : `${who}: turn on the starter.`,
-      busy: s => { const x = e(s); return x.lit && !x.starter ? `${who}: the starter has let go, it runs up by itself. N3 ${pc(x.n2)} of ${IDLE} %.` : x.lit && last ? `${who}: burning. The starter still helps, N3 ${pc(x.n2)} of ${FREE} %.` : x.lit ? `${who}: burning. The starter still helps, N3 ${pc(x.n2)} of ${FREE} %. Then the air is free for the next one.` : x.fuel ? `${who}: fuel is in, waiting for the flame.` : x.starter ? `${who}: the starter turns the core. Fuel goes in at ${AT} % N3, now ${pc(x.n2)}.` : `${who}: still too fast for the starter, N3 ${pc(x.n2)}.`; },
+      busy: s => { const x = e(s); return x.lit && !x.starter ? `${who}: the starter has let go, it speeds up by itself. N3 ${pc(x.n2)} of ${IDLE}%.` : x.lit && last ? `${who}: burning. The starter still helps, N3 ${pc(x.n2)} of ${FREE}%.` : x.lit ? `${who}: burning. The starter still helps, N3 ${pc(x.n2)} of ${FREE}%. Then the air is free for the next one.` : x.fuel ? `${who}: fuel is in, waiting for the flame.` : x.starter ? `${who}: the starter turns the core. Fuel goes in at ${AT}% N3, now ${pc(x.n2)}.` : `${who}: still too fast for the starter, N3 ${pc(x.n2)}.`; },
     };
   };
-  const press = (k, where) => `Drück *Start* bei Engine ${k}${where}. Bei ${AT} % dann *Fuel* nach oben.`;
+  const press = (k, where) => `Press *Start* for engine ${k}${where}. Then at ${AT}% *Fuel* up.`;
 
   Planes.an225 = {
     name: 'Antonov An-225 Mriya', engine: '6 x Progress D-18T', fact: 'The largest aircraft ever flown: 88 m across, up to 640 tonnes, on 32 wheels. Only one was ever finished. It was destroyed in February 2022.',
@@ -23,24 +23,24 @@
     views: [['front', 'In front', [43, 0]], ['beside', 'Beside engine 1', [5, -40]], ['behind', 'Behind', [-58, -30]], ['hold', 'Cargo hold', [-4, 0]], ['cockpit', 'Cockpit', [30, 0]]],
     groups: [{ title: 'Aircraft', items: [{ c: 'apu', kind: 'toggle', label: 'APUs', tip: 'Two small turbines in the fairings beside the wheels. They make the air for the starters.' }] },
       ...[1, 2, 3, 4, 5, 6].map(k => ({ title: 'Engine ' + k, items: [{ c: 'starter' + k, kind: 'push', label: 'Start', hold: 1 }, { c: 'fuel' + k, kind: 'guard', label: 'Fuel' }] }))],
-    levers: [1, 2, 3, 4, 5, 6].map(k => ({ c: 'throttle' + k, label: '' + k, main: 1 })), marks: [[0, 'Idle'], [1, 'Take-off']],
+    levers: [1, 2, 3, 4, 5, 6].map(k => ({ c: 'throttle' + k, label: '' + k, main: 1 })), marks: [[0, 'Idle'], [1, 'Takeoff']],
     side: [{ c: 'reverse', kind: 'toggle', label: 'Reverse', tip: 'Only from idle. Then push the levers for reverse thrust.' }, { c: 'brake', kind: 'toggle', label: 'Brake', on: 1 }],
     steps: [
       ...power('APUs', 'Switch on the two APUs, the small turbines beside the wheels. They make the air that starts the big ones.', [
-        ['Leg den Schalter *APUs* um.', 'Das sind zwei kleine Hilfstriebwerke in den dicken Beulen neben den Rädern. Die sechs großen kommen nicht allein in Gang. Sie brauchen jemanden, der sie mit Druckluft anpustet, wie ein Segelboot bei Flaute.'],
-        ['Nichts drücken, nur zuhören.', 'Der dumpfe Schlag ist die Zündung der Kleinen. Danach steigt ihr Pfeifen, bis sie genug Luft liefern, wie ein Föhn, der erst auf Touren kommen muss.']]),
+        ['Flip the *APUs* switch.', 'These are two small extra engines in the fat bulges next to the wheels. The six big ones can’t get going alone. They need someone to blow compressed air at them, like a sailboat waiting for wind.'],
+        ['Press nothing, just listen.', 'The dull thud is the small ones lighting up. After that their whistle climbs until they deliver enough air, like a hair dryer that has to get up to speed first.']]),
       ...three(spin([3], AT, IDLE, 'Engine 3', 'Compressed air spins up the core.', [
-        ['Drück *Start* bei Engine 3, innen links.', 'Die Druckluft dreht jetzt das Innerste des Triebwerks an. Es brennt noch nichts. In welcher Reihenfolge die echte Crew startete, ließ sich nicht sicher herausfinden. Wir gehen von innen nach außen.'],
-        [`Warte auf ${AT} %, dann *Fuel* bei Engine 3 nach oben.`, 'Fuel ist das Kerosin, die Prozentzahl (N3) die Drehzahl ganz innen. Es ist wie beim Lagerfeuer: Mit genug Luft brennt es sauber, ohne Luft gibt es Qualm und Stichflammen. Drück ruhig mal absichtlich zu früh.'],
-        ['Nichts drücken, hör auf das Flattern und dann auf das Heulen.', 'Zuerst verschluckt sich das Triebwerk ein bisschen an der Luft, das ist das tiefe Flattern. Dann läuft es rund und fängt an zu singen, immer höher. Idle heißt Leerlauf: Es läuft, schiebt aber noch kaum.']], HELP)),
-      one(4, press(4, ', innen rechts'), 'Das Gleiche noch mal rechts. In jedem dieser Triebwerke stecken drei Wellen ineinander, wie die Rohre eines Fernrohrs zum Ausziehen. Jede dreht in ihrem eigenen Tempo und macht ihren eigenen Ton. Darum hörst du nicht einen Ton, sondern gleich mehrere.'),
-      one(2, press(2, ''), 'Du musst nicht warten, bis das vorige ganz oben ist. Sobald sein Anlasser loslässt, ist die Druckluft frei für das nächste. Wie mit einer Luftpumpe für zwei Fahrräder: Ist der eine Reifen voll, kommt der andere dran.'),
-      one(5, press(5, ''), 'Hör auf das Wabern zwischen den Tönen. Kein Triebwerk läuft haargenau so schnell wie das andere. Wie bei zwei Autos, die nebeneinander blinken: mal im Takt, mal gegeneinander.'),
-      one(1, press(1, ', ganz links außen'), 'Bis Engine 6 auf der anderen Seite sind es über 50 Meter. So lang sind gut vier Reisebusse hintereinander.'),
-      one(6, press(6, ', ganz rechts außen'), 'Das letzte. Zusammen schieben die sechs gleich mit rund 140 Tonnen. Damit könnte man zwei Kampfpanzer senkrecht in die Luft heben.', true),
+        ['Press *Start* for engine 3, inner left.', 'The compressed air now turns the innermost part of the engine. Nothing burns yet. We couldn’t find out for certain in which order the real crew started them, so here we go from the inside out.'],
+        [`Wait for ${AT}%, then flip *Fuel* up for engine 3.`, 'The fuel is kerosene, and the percentage (N3) is the speed at the very core. It’s like a campfire: with enough air it burns cleanly, without air there’s smoke and bursts of flame. Go ahead and press it too early on purpose.'],
+        ['Press nothing, listen for the flutter and then for the howl.', 'At first the engine chokes on the air a little: that’s the deep flutter. Then it runs smoothly and starts to sing, higher and higher. Idle means it runs but hardly pushes yet.']], HELP)),
+      one(4, press(4, ', inner right'), 'The same again on the right. Inside each of these engines there are three shafts, one inside the other, like the tubes of a pocket telescope. Each turns at its own speed and makes its own tone. That’s why you hear not one tone but several at once.'),
+      one(2, press(2, ''), 'You don’t have to wait until the last one is all the way up. As soon as its starter lets go, the compressed air is free for the next. Like one pump for two bicycles: when one tire is full, it’s the other one’s turn.'),
+      one(5, press(5, ''), 'Listen for the wavering between the tones. No engine runs at exactly the same speed as another. Like the turn signals of two cars side by side: sometimes in step, sometimes not.'),
+      one(1, press(1, ', far left'), 'From here to engine 6 on the other side it’s more than 50 meters. That’s more than four buses parked end to end.'),
+      one(6, press(6, ', far right'), 'The last one. In a moment the six together push with about 140 tonnes. That could lift two battle tanks straight up into the air.', true),
     ],
-    then: [{ do: 'All levers up', de: ['Schieb die sechs Hebel| rechts unten| nach oben. Die Pfeiltaste nach oben geht auch.', 'Ein Gaspedal für jedes Triebwerk, sie gehen alle zusammen. Erst klettert das Heulen, ab etwa 75 % N1 kommt ein raues Sägen dazu. Dann sind die Spitzen der Schaufeln schneller als der Schall, und jede knallt wie eine kleine Peitsche.'], main: 1, done: s => s.engines[2].n1 > 90 },
-      { do: 'Take-off or Fly-by', de: ['Drück *Take-off* oder *Fly-by*| links unten|.', 'Take-off: Du stehst neben der Startbahn. Achte auf das tiefe Rumpeln, da rollen 32 Räder über die Fugen im Beton, wie ein langer Güterzug. Fly-by: Sie fliegt über deinen Kopf, einmal quer durch deine Lautsprecher.'], act: 1 }, { do: 'Shut down: levers back, fuel off', de: END, main: 1, c: fuels(6), end: 1 }],
+    then: [{ do: 'All levers up', how: ['Push the six levers| at the bottom right| up. The up arrow key works too.', 'One gas pedal for each engine, and they all move together. First the howl climbs, and from about 75% N1 a rough sawing joins in. Then the tips of the blades are faster than sound, and each one cracks like a small whip.'], main: 1, done: s => s.engines[2].n1 > 90 },
+      { do: 'Takeoff or Fly-by', how: ['Press *Takeoff* or *Fly-by*| at the bottom left|.', 'Takeoff: you stand beside the runway. Listen for the deep rumble: 32 wheels roll over the joints in the concrete, like a long freight train. Fly-by: it flies over your head, straight through your speakers.'], act: 1 }, { do: 'Shut down: levers back, fuel off', how: END, main: 1, c: fuels(6), end: 1 }],
     idle: 'All six idle. Push the levers with the mouse or the arrow keys.',
     hear: s => {
       const top = Math.max(...s.engines.map(e => e.n1)), lit = some(s, e => e.lit);
@@ -53,7 +53,7 @@
       }
       return jetHear(s, { buzz: 75, apu: 'Two small jet engines beside the wheels. They make the compressed air for the start.', starter: 'A small wheel driven by compressed air turns the innermost of three shafts. The rest follows in the wind.', tip: n => rush(n / 100 * 3450 / 60 * Math.PI * 2.33, n / 100) });
     },
-    dials: [['N1', 'n1', 110, ' %', 104], ['N2', 'nm', 110, ' %'], ['N3', 'n2', 110, ' %'], ['EGT', 'egt', 1000, ' °C']],
+    dials: [['N1', 'n1', 110, '%', 104], ['N2', 'nm', 110, '%'], ['N3', 'n2', 110, '%'], ['EGT', 'egt', 1000, ' °C']],
     body: [[36.5, 0], [36.2, 0.9], [35.2, 2], [33, 3], [29.5, 3.7], [26, 3.8], [11, 3.8], [6, 5], [2, 10], [-18.6, 43.6], [-20.4, 44.2], [-22.6, 44.1], [-14.2, 17], [-12.8, 3.8], [-24, 3.8], [-32, 3.1], [-35, 2.7], [-40, 15.5], [-37.8, 15.9], [-37.8, 16.6], [-47.4, 16.9], [-47.4, 16.2], [-45.2, 15.6], [-42.6, 1.9], [-44.6, 0.8], [-45, 0]],
     pods: [[-3.5, -28.4], [1, -20.4], [5.5, -12.4], [5.5, 12.4], [1, 20.4], [-3.5, 28.4]].map(([x, y]) => ({ x, y, w: 3, l: 7.4 })), box: [48, -64, 47], tail: null,
     pass: [300, 90, 250, 600], // fly-by: km/h, metres, slowest, fastest

@@ -54,12 +54,13 @@
       // Landing, low over a beach: gear and flaps out, four fans howling at part power. Full power is what the take-off is for.
       flyby: { from: 820, to: 800, speed: 76, height: 34, side: 0, slant: 0.10, climb: 0, ref: 64 },
       views: {
-        front: { at: [35, 0, 0], ref: 27, facing: Math.PI },
+        front: { trim: -1.5, at: [35, 0, 0], ref: 27, facing: Math.PI },
         beside: { at: [3, 34, 0], ref: 15.5, facing: -Math.PI / 2 },
         behind: { at: [-80, 40, 0], ref: 62, facing: -0.46 },
         cabin: { inside: true }, cockpit: { inside: true },
         runway: { at: [500, 78, 0], ref: 72, fall: 1.15, facing: -Math.PI / 2 }, flyby: { fall: 0.85 },
       },
+      trim: -4,
       perf: { accel: 2.5, vr: 82, climb: 10, vmax: 150 },
       thrust: () => eng.reduce((a, e) => a + Math.pow(e.n1 / 1.10, 2.2) * (1 - 1.35 * e.rev), 0) / 4,
       brakes: () => brake,

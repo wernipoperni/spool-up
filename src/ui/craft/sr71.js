@@ -1,18 +1,18 @@
 // Lockheed SR-71 Blackbird: switches, start with the Buick carts, outline from above, and the J58 as a cutaway model.
 (() => {
   'use strict';
-  const { some, up, weak, FLY, END, fuels, jetHear } = PlaneKit, { kit, R0, R1 } = ModelKit, { PI, TAU, mix, M4, Mesh } = Geo;
+  const { some, up, weak, FLY, END, fuels, elsewhere, jetHear } = PlaneKit, { kit, R0, R1 } = ModelKit, { PI, TAU, mix, M4, Mesh } = Geo;
   const round = v => (Math.round(v / 50) * 50).toLocaleString('en-US'), rpm = v => round(v) + ' rpm', LIGHT = 1000, OUT = 3200, IDLE = 3950, SHOTS = 16;
   const seen = { spike: 0, pull: false }; // what the drawing shows besides the engine itself; hear() is told about it 30 times a second
 
   // one engine: probe in, 1,000 rpm, fuel and TEB, "Buicks out" at 3,200, idle at 3,950
-  const light = (k, de) => {
+  const light = (k, text) => {
     const e = s => s.engines[k - 1], who = 'Engine ' + k, slow = s => weak(s, [k], OUT / 74 - 1).length > 0;
     return [
-      { do: `${who}: Engage`, de: de[0], c: ['starter' + k], ready: s => e(s).starter || e(s).lit || e(s).turns < OUT * 0.95, busy: s => `${who}: still too fast for the cart, ${rpm(e(s).turns)}.`, done: s => e(s).starter || e(s).lit, ask: `${who}: engage the Buicks. Their shaft goes up into the engine from below.` },
-      { do: `${who}: Fuel at ${rpm(LIGHT)}`, de: de[1], c: ['fuel' + k], ready: s => e(s).turns >= LIGHT || e(s).lit, now: s => rpm(e(s).turns), bar: s => e(s).turns / LIGHT, busy: s => `${who}: the Buicks pull. Fuel goes in at ${rpm(LIGHT)}, now ${round(e(s).turns)}.`, done: s => e(s).fuel, ask: `${who}: fuel on.` },
-      ...(de[3] ? [{ do: `${who}: green flash`, de: de[3], ready: () => false, now: s => e(s).teb + ' of ' + SHOTS, busy: s => e(s).lit ? `${who}: lit. One shot of TEB is gone, ${e(s).teb} are left.` : `${who}: a shot of TEB goes in.`, done: s => e(s).running || (e(s).lit && (e(s).turns > 1900 || !e(s).starter)) }] : []),
-      { do: `${who}: wait for idle`, de: de[2], oops: [`Drück *Engage* bei ${who} noch mal.`, 'Der Wagen hat zu früh losgelassen. Das Feuer ist noch zu schwach, um das schwere Triebwerk allein zu drehen, und braucht noch mal Hilfe.'], ready: slow, want: s => slow(s) ? ['starter' + k] : [], ask: `${who}: the cart let go too early. Engage it again.`, done: up([k]), now: s => rpm(e(s).turns), bar: s => e(s).turns / IDLE, busy: s => !e(s).lit ? `${who}: fuel is in, waiting for the flame.` : e(s).starter ? `${who}: burning. The Buicks help until ${rpm(OUT)}, now ${round(e(s).turns)}.` : `${who}: "Buicks out." It runs up by itself, ${round(e(s).turns)} of ${rpm(IDLE)}.` },
+      { do: `${who}: Engage`, how: text[0], c: ['starter' + k], ready: s => e(s).starter || e(s).lit || e(s).turns < OUT * 0.95, busy: s => `${who}: still too fast for the cart, ${rpm(e(s).turns)}.`, done: s => e(s).starter || e(s).lit, ask: `${who}: engage the Buicks. Their shaft goes up into the engine from below.` },
+      { do: `${who}: Fuel at ${rpm(LIGHT)}`, how: text[1], c: ['fuel' + k], ready: s => e(s).turns >= LIGHT || e(s).lit, now: s => rpm(e(s).turns), bar: s => e(s).turns / LIGHT, busy: s => `${who}: the Buicks pull. Fuel goes in at ${rpm(LIGHT)}, now ${round(e(s).turns)}.`, done: s => e(s).fuel, ask: `${who}: fuel on.` },
+      ...(text[3] ? [{ do: `${who}: green flash`, how: text[3], ready: () => false, now: s => e(s).teb + ' of ' + SHOTS, busy: s => e(s).lit ? `${who}: lit. One shot of TEB is gone, ${e(s).teb} are left.` : `${who}: a shot of TEB goes in.`, done: s => e(s).running || (e(s).lit && (e(s).turns > 1900 || !e(s).starter)) }] : []),
+      { do: `${who}: wait for idle`, how: text[2], oops: [`Press *Engage* again for ${who.toLowerCase()}.`, 'The cart let go too early. The fire is still too weak to turn the heavy engine alone and needs help once more.'], ready: slow, want: s => slow(s) ? ['starter' + k] : [], ask: `${who}: the cart let go too early. Engage it again.`, done: up([k]), now: s => rpm(e(s).turns), bar: s => e(s).turns / IDLE, busy: s => !e(s).lit ? `${who}: fuel is in, waiting for the flame.` : e(s).starter ? `${who}: burning. The Buicks help until ${rpm(OUT)}, now ${round(e(s).turns)}.` : `${who}: "Buicks out." It speeds up by itself, ${round(e(s).turns)} of ${rpm(IDLE)}.` },
     ];
   };
 
@@ -28,31 +28,31 @@
     levers: [{ c: 'throttle1', label: '1', main: 1 }, { c: 'throttle2', label: '2', main: 1 }, { c: 'spike', label: 'Spikes', down: 1, marks: [[0, 'Front'], [1, 'Back']] }], gate: 0.72, marks: [[0, 'Idle'], [0.72, 'Military'], [1, 'Max']],
     side: [{ c: 'brake', kind: 'toggle', label: 'Brake', on: 1 }],
     steps: [
-      { do: 'Start carts on', de: ['Leg den Schalter *Start carts* um.', 'Die Blackbird kann sich nicht selbst starten. Unter jedem Triebwerk steht ein Wagen mit zwei großen Automotoren der amerikanischen Marke Buick. Jeder hat acht Zylinder, das nennt man V8, und jeder Zylinder hat ein eigenes Rohr ins Freie, ganz ohne Schalldämpfer.'], c: ['apu'], done: (s, u) => u.apu || up([1, 2])(s), ask: 'Switch on the start carts. Four car engines have to wake up first.' },
-      { do: 'Carts: let the V8s warm up', de: ['Nichts drücken, nur zuhören.', 'Kalte Motoren husten und laufen unrund. Gleich müssen sie richtig schuften, also dürfen sie erst kurz wach werden, wie du morgens vor dem Sportunterricht.'], ready: () => false, now: s => rpm(s.apu.rpm), bar: s => s.apu.n / 100, busy: 'The Buicks cough, catch and settle.', done: s => s.apu.ready || up([1, 2])(s) },
+      { do: 'Start carts on', how: ['Flip the *Start carts* switch.', 'The Blackbird can’t start itself. Under each engine stands a cart with two big car engines from the American brand Buick. Each has eight cylinders, hence the name V8, and every cylinder has its own open pipe, with no muffler at all.'], c: ['apu'], done: (s, u) => u.apu || up([1, 2])(s), ask: 'Switch on the start carts. Four car engines have to wake up first.' },
+      { do: 'Carts: let the V8s warm up', how: ['Press nothing, just listen.', 'Cold engines cough and run rough. In a moment they will have to work really hard, so let them wake up first, like you in the morning before gym class.'], ready: () => false, now: s => rpm(s.apu.rpm), bar: s => s.apu.n / 100, busy: 'The Buicks cough, catch and settle.', done: s => s.apu.ready || up([1, 2])(s) },
       ...light(2, [
-        ['Drück *Engage* bei Engine 2.', 'Vom Wagen fährt eine Stange von unten ins Triebwerk und dreht es an. Beide V8 geben jetzt Vollgas und ziehen, wie zwei Leute, die zusammen ein liegen gebliebenes Auto anschieben. Je schneller sich das Triebwerk dreht, desto höher heulen sie.'],
-        ['Warte auf 1.000 Umdrehungen, dann *Fuel* bei Engine 2 nach oben.', 'Fuel ist der Treibstoff. Der hier ist so träge, dass ein Streichholz darin ausgeht. Das muss so sein, weil der Flieger bei dreifacher Schallgeschwindigkeit außen heißer wird als ein Backofen.'],
-        ['Nichts drücken. Bei 3.200 lassen die Buicks los.', 'Das Feuer ist jetzt stark genug und dreht das Triebwerk allein weiter. Der Pilot ruft „Buicks out“, die V8 dürfen durchatmen. Bei etwa 3.950 Umdrehungen ist Leerlauf.'],
-        ['Nichts drücken, schau hinten aufs Triebwerk.', 'Weil keine Zündkerze diesen Treibstoff anbekommt, spritzt ein Schuss TEB hinein. Diese Flüssigkeit brennt von allein, sobald sie Luft berührt, und zwar grün wie eine Silvesterrakete. 16 Schuss hat jedes Triebwerk, die Anzeige *TEB* zählt mit.']]),
+        ['Press *Engage* for engine 2.', 'A shaft from the cart reaches up into the engine and turns it. Both V8s now go flat out and pull, like two people pushing a broken-down car together. The faster the engine turns, the higher they howl.'],
+        ['Wait for 1,000 rpm, then flip *Fuel* up for engine 2.', 'This fuel is so sluggish that a match goes out in it. It has to be like that, because at three times the speed of sound the outside of the aircraft gets hotter than an oven.'],
+        ['Press nothing. At 3,200 the Buicks let go.', 'The fire is now strong enough and turns the engine by itself. The pilot calls “Buicks out”, and the V8s can catch their breath. At about 3,950 rpm it idles.'],
+        ['Press nothing, look at the back of the engine.', 'Because no spark plug can light this fuel, a shot of TEB sprays in. This liquid burns by itself as soon as it touches air, and it burns green like a firework. Each engine has 16 shots, and the *TEB* gauge keeps count.']]),
       ...light(1, [
-        ['Drück *Engage* bei Engine 1.', 'Das Gleiche links, mit dem zweiten Wagen. Der rechte hat Feierabend und wird abgestellt.'],
-        ['Warte auf 1.000 Umdrehungen, dann *Fuel* bei Engine 1 nach oben.', 'Drück ruhig mal absichtlich zu früh. Dann ist noch zu wenig Luft da, es rumst kräftiger und wird sofort richtig heiß.'],
-        ['Nichts drücken, es läuft allein hoch.', 'Hör auf das Pfeifen: Hier sitzt alles auf einer einzigen langen Stange, darum steigen alle Töne zusammen, wie bei einer Schallplatte, die immer schneller läuft.']]),
+        ['Press *Engage* for engine 1.', 'The same on the left, with the second cart. The right one is done for the day and gets switched off.'],
+        ['Wait for 1,000 rpm, then flip *Fuel* up for engine 1.', 'Go ahead and press it too early on purpose. Then there’s not enough air yet, the bang is bigger and it gets really hot right away.'],
+        ['Press nothing, it speeds up by itself.', 'Listen to the whistle: here everything sits on one single long shaft, so all the tones climb together, like a record that spins faster and faster.']]),
     ],
-    then: [{ do: 'Past the orange line', de: ['Schieb die Hebel *1* und *2*| rechts unten| nach oben, über die orange Linie hinaus.', 'Darüber zündet der Nachbrenner: Hinten im heißen Strahl wird noch mal Treibstoff verbrannt. Auch das geht nur mit TEB, also blitzt es wieder grün und dann knallt es. Fast nie zünden beide im selben Moment, da zuckte beim echten Flieger die Nase zur Seite.'], main: 1, now: s => s.engines[0].teb + ' shots', done: s => s.engines.some(e => e.ab > 0.1) }, { do: 'Take-off or Fly-by', de: FLY, act: 1 }, { do: 'Shut down: levers back, fuel off', de: END, main: 1, c: fuels(2), end: 1 }],
+    then: [{ do: 'Past the orange line', how: ['Push levers *1* and *2*| at the bottom right| up, past the orange line.', 'Above it the afterburner lights: at the back, more fuel is burned in the hot jet. That too only works with TEB, so there’s another green flash and then a bang. The two almost never light at the same moment, and in the real aircraft the nose twitched to the side.'], main: 1, now: s => s.engines[0].teb + ' shots', done: s => s.engines.some(e => e.ab > 0.1) }, { do: 'Takeoff or Fly-by', how: FLY, act: 1 }, { do: 'Shut down: levers back, fuel off', how: END, main: 1, c: fuels(2), end: 1 }],
     idle: 'Both engines idle, the carts are off. Push the levers past the gate for afterburner.',
     hear: s => {
       seen.spike = s.spike; seen.pull = s.apu.pull; const flash = s.engines.find(e => e.green > 0.1), top = Math.max(...s.engines.map(e => e.n1)), dry = s.engines.find(e => e.running && !e.teb);
       if (flash) return `Green flash: a shot of TEB, which burns as soon as it touches air. ${flash.teb} of ${SHOTS} shots left.`;
       if (some(s, e => e.hot > 0.3)) return jetHear(s, {});
-      if (s.apu.pull) return 'Buick V8s with open pipes drag the heavy shaft round. The faster it turns, the higher they scream, up to 4,900 rpm.';
-      if (dry && dry.ab < 0.1) return `Engine ${s.engines.indexOf(dry) + 1} has used up its TEB. No shot, no afterburner. The crew fills up after a flight or a shutdown.`;
-      if (s.apu.on && top < 30) return 'Idling car engines. They burble because each row of pipes fires at uneven gaps.';
-      if (some(s, e => e.ab > 0.1)) return 'Crackle: the jet leaves three times as fast as sound. Shocks pile up in it, and bright diamonds stand still in the flame.';
+      if (s.apu.pull) return 'Buick V8s with open pipes drag the heavy shaft around. The faster it turns, the higher they scream, up to 4,900 rpm.';
+      if (dry && dry.ab < 0.1) return `Engine ${s.engines.indexOf(dry) + 1} has used up its TEB. No shot, no afterburner. The crew refills it after a flight or a shutdown.`;
+      if (s.apu.on && top < 30) return 'Idling car engines. They burble because each row of pipes fires at uneven intervals.';
+      if (some(s, e => e.ab > 0.1)) return elsewhere(s) || 'Crackle: the jet leaves three times as fast as sound. Shocks pile up in it, and bright diamonds stand still in the flame.';
       if (s.view === 'cockpit' && top < 75) return 'Sealed in a pressure suit: cooling air and your own breath. The engines are far behind you.';
       if (s.spike > 0.05 && top > 40) return 'The spikes slide back and narrow the inlet, the whine gets caught inside. In flight they only do this above Mach 1.6.';
-      if (some(s, e => e.running) && top < 60) return 'Idle: everything sits on one shaft, so all whistles rise and fall together. The hollow tone is the long tailpipe.';
+      if (some(s, e => e.running) && top < 60) return 'Idle: everything sits on one shaft, so all the whistles rise and fall together. The hollow tone is the long tailpipe.';
       return jetHear(s, { buzz: 78, apu: '', starter: '', tip: n => Math.round(Math.hypot(n / 100 * 7400 / 60 * PI * 1.15, 340 * (0.08 + 0.42 * n / 100)) * 3.6 / 10) * 10 });
     },
     dials: [['RPM', 'turns', 8400, '', 7450], ['EGT', 'egt', 1000, ' °C'], ['TEB', 'teb', SHOTS, '']],

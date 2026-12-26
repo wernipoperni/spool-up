@@ -14,7 +14,7 @@
     stub: [0.30, 0.312, 0.291, 0.305, 0.318, 0.296, 0.309, 0.287, 0.302, 0.315, 0.293, 0.307], crack: [0.9, 5.4], treble: [6200, 9200], deep: [150, 0.8],
     blower: { max: 2.27, ratio: 5.8 }, prop: { blades: 4, diameter: 3.40, ratio: 0.479 }, // behind the open throttle 2.066 bar are left, 61 inches of mercury
     // it labours over every compression; once the engine is faster than the motor, a clutch lets go
-    starter: { speed: 11.5, hz: (w, e) => (250 + 46 * Math.min(w, 13)) * (1 - 0.03 * Math.cos(e.th * 12 * F.TAU)), tones: [[1, 0.030, 0.10], [1.5, 0.014, 0.12], [3.02, 0.020, 0.14]] },
+    starter: { speed: 11.5 },
     wind: { whistles: [] },
   };
 
@@ -105,8 +105,8 @@
           howl.forEach((h, k) => h.render(len, em[5 + k].buf, v, lift));
           const a = 0.11 * near * Math.pow(v / 181, 4) * (1 + 0.1 * (lift - 1)); [[86, 0.8, 0.9], [171, 1, 0.8], [259, 0.6, 0.75]].forEach(([hz, g, haze], k) => duct[k].add(em[4].buf, hz * (0.75 + 0.25 * v / 181), a * g, haze, len)); // hollow moan of the radiator tunnel
         }
-        const b = em[7].buf, load = hold > 0 ? 0.93 : 1, f = 118 * spin * load * (1 + 0.006 * draw.step()), l = spin * spin * (hold > 0 ? 1.25 : 1) * mix(1, 0.2, eng.lit); // works harder while the primer is open, hardly once the engine drives its own pump
-        [[1, 0.012, 0.10], [7, 0.020, 0.08], [14, 0.010, 0.12]].forEach(([per, g, haze], k) => motor[k].add(b, f * per, g * l, haze, len));
+        const b = em[7].buf, load = hold > 0 ? 0.93 : 1, f = 118 * spin * load * (1 + 0.006 * draw.step()), l = 0.2 * spin * spin * (hold > 0 ? 1.25 : 1) * mix(1, 0.2, eng.lit); // works harder while the primer is open, hardly once the engine drives its own pump
+        [[1, 0.012, 0.45], [7, 0.020, 0.60], [14, 0.010, 0.60]].forEach(([per, g, haze], k) => motor[k].add(b, f * per, g * l, haze, len));
         const wet = hold > 0 && valve ? spin : 0; spray.shape(q => 0.0055 * wet * Math.exp(-0.5 * Math.pow(Math.log2(q / 5200), 2))); spray.add(em[3].buf, 1, len);
         snap.add(em[3].buf, len); crank.add(em[8].buf, len);
       },

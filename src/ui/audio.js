@@ -62,16 +62,18 @@ const Output = (() => {
   }
 
   // call inside a click. mode: auto, 5.1, stereo, headphones
-  async function open(mode, say) {
+  const meant = (mode, max) => mode === 'auto' ? (max >= 6 ? '5.1' : 'stereo') : mode === '5.1' && max < 6 ? 'stereo' : mode;
+  async function open(mode, tell) {
+    let shut = false; const say = m => shut || tell(m);
     let ctx = new AudioContext({ latencyHint: 0.05 }); if (ctx.sampleRate > 48000) { ctx.close(); ctx = new AudioContext({ latencyHint: 0.05, sampleRate: 48000 }); }
-    const dest = ctx.destination, max = dest.maxChannelCount; let real = mode === 'auto' ? (max >= 6 ? '5.1' : 'stereo') : mode; if (real === '5.1' && max < 6) real = 'stereo';
+    const dest = ctx.destination, max = dest.maxChannelCount, real = meant(mode, max);
     const six = real === '5.1', want = six ? 6 : 2; if (dest.channelCount !== want && want <= max) dest.channelCount = want; dest.channelInterpretation = six ? 'discrete' : 'speakers';
     const bus = new GainNode(ctx, { channelCount: 6, channelCountMode: 'explicit', channelInterpretation: 'discrete' });
     if (six) bus.connect(dest); else { const s = new ChannelSplitterNode(ctx, { numberOfOutputs: 6 }), m = new ChannelMergerNode(ctx, { numberOfInputs: 2 }); bus.connect(s); s.connect(m, 0, 0); s.connect(m, 1, 1); m.connect(dest); }
     ctx.resume(); for (let i = 0; i < 60 && ctx.state !== 'running'; i++) await wait(50); if (ctx.state !== 'running') { ctx.close(); throw new Error('no sound device, or the browser blocks sound'); }
     const log = []; let e = null; for (const way of [viaWorklet, viaWorker, viaPage]) { try { e = await way(ctx, bus, say); break; } catch (x) { log.push(way.name + ': ' + x.message); } } if (!e) { ctx.close(); throw new Error(log.join(', ')); }
     e.send({ set: [['format', real]] });
-    return Object.assign(e, { ctx, bus, max, mode: real, log, close() { e.stop(); ctx.close(); } });
+    return Object.assign(e, { ctx, bus, max, mode: real, log, close() { if (shut) return; shut = true; bus.gain.setTargetAtTime(0, ctx.currentTime, 0.012); setTimeout(() => { e.stop(); ctx.close(); }, 120); } }); // fades out first, a wave cut in the middle clicks
   }
 
   // tells when the number of speakers changes; Firefox updates the number live, Edge and Chrome only in a new context
@@ -93,5 +95,5 @@ const Output = (() => {
       }
     } finally { merge.disconnect(); step(null); }
   }
-  return { NAMES, open, silent, watch, speakerTest };
+  return { NAMES, meant, open, silent, watch, speakerTest };
 })();

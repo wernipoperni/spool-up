@@ -5,13 +5,13 @@
 
   // One switch runs the whole start, so the little turbine on board gets a line of its own between "Start" and "Fuel".
   const [go, light, idle] = spin([1], 15, 60, 'Engine', 'It wakes up the little turbine on board, and that one turns the big engine.', [
-    ['Drück *Start*.', 'Das Besondere am Viggen: Er hat eine kleine Turbine zum Anlassen im Bauch und braucht keinen Wagen daneben. So kann er mitten im Wald von einer Landstraße starten. Ein Elektromotor dreht erst die kleine an, die kleine dreht dann die große, wie beim Domino mit immer größeren Steinen.'],
-    ['Warte auf 15 %, dann *Fuel* nach oben.', 'Das Prozent (N2) zeigt, wie schnell sich der Kern dreht. Jetzt weht genug Luft durch, und das Kerosin darf hinein. Drückst du zu früh, ist zu viel Sprit für zu wenig Luft da, und es faucht hinten eine Flamme heraus.'],
-    ['Nichts drücken, es läuft allein hoch.', 'Das schnelle Wummern am Anfang ist das Feuer. Es springt in neun Brennkammern von einer zur nächsten, wie eine Kerze, die die andere ansteckt. Bei 42 % geht die kleine Turbine von selbst aus. Bei 60 % ist Leerlauf, auf Englisch Idle.']], 40);
-  idle.oops = ['Drück *Start* noch mal.', 'Die kleine Turbine hat zu früh losgelassen. Das Feuer ist noch zu schwach, um das schwere Triebwerk allein zu drehen, und braucht noch einen Schubs.'];
+    ['Press *Start*.', 'This is what makes the Viggen special: it carries a small starter turbine in its belly and needs no cart beside it. That way it can start from a country road in the middle of the forest. An electric motor first turns the small one, then the small one turns the big one, like dominoes that get bigger and bigger.'],
+    ['Wait for 15%, then flip *Fuel* up.', 'The percentage (N2) shows how fast the core turns. Now enough air blows through, and the fuel may go in. Press it too early and there’s too much fuel for too little air, and a flame hisses out at the back.'],
+    ['Press nothing, it speeds up by itself.', 'The fast throbbing at the start is the fire. It jumps through nine burner cans from one to the next, like one candle lighting another. At 42% the small turbine goes off by itself. At 60% it idles, which means it just ticks over.']], 40);
+  idle.oops = ['Press *Start* again.', 'The small turbine let go too early. The fire is still too weak to turn the heavy engine alone and needs another push.'];
   const turbine = {
-    do: 'Start turbine runs up', de: ['Nichts drücken, nur zuhören.', 'Erst brummt nur der Elektromotor. Dann macht es leise plopp, die kleine Turbine brennt, und ihr Pfeifen klettert nach oben. Gleich ruckt es: Eine Kupplung packt zu, wie beim Auto, wenn du losfährst. Ab da zieht sie das große Triebwerk mit.'],
-    ready: () => false, now: s => pc(s.gts), bar: s => s.gts / 95, busy: s => s.gts < 17 ? 'An electric motor turns the start turbine.' : `The start turbine burns and runs up, ${pc(s.gts)}.`, done: s => s.engines[0].n2 > 1 || s.engines[0].lit,
+    do: 'Start turbine speeds up', how: ['Press nothing, just listen.', 'At first only the electric motor hums. Then there’s a quiet plop, the small turbine burns, and its whistle climbs. In a moment there’s a jolt: a clutch grabs, like in a car when you pull away. From then on it drags the big engine along.'],
+    ready: () => false, now: s => pc(s.gts), bar: s => s.gts / 95, busy: s => s.gts < 17 ? 'An electric motor turns the start turbine.' : `The start turbine burns and speeds up, ${pc(s.gts)}.`, done: s => s.engines[0].n2 > 1 || s.engines[0].lit,
   };
 
   Planes.viggen = {
@@ -25,28 +25,28 @@
     levers: [{ c: 'throttle1', label: 'Throttle', main: 1 }], gate: 0.72, burner: 'afterburner', marks: [[0, 'Idle'], [0.72, 'Dry'], [0.87, 'Stage 2'], [1, 'Stage 3']],
     side: [{ c: 'reverse', kind: 'toggle', label: 'Reverse', tip: 'Select it at idle, then push the lever. In the air it only arms: the flaps wait until the wheels touch the ground.' }, { c: 'brake', kind: 'toggle', label: 'Brake', on: 1 }],
     steps: [
-      { do: 'Main power on', de: ['Leg den Schalter *Main power* um.', 'Das ist die Batterie. Es klackt, Lüfter und Kreisel im Cockpit laufen an. Ohne Strom ist der Startknopf tot, wie die Klingel an der Haustür bei Stromausfall.'], c: ['apu'], ready: (s, u) => !u.apu, busy: 'The battery is on, fans and gyros run up.', done: s => s.apu.ready || s.engines[0].running, ask: 'Switch on the main power. The start switch needs it.' },
-      { do: 'Fuel cock on', de: ['Leg *Fuel cock* um.', 'Der Haupthahn zwischen Tank und Triebwerk, wie der Wasserhahn für das ganze Haus. Eine Pumpe summt leise los und drückt das Kerosin in die Leitung. Auch die kleine Turbine trinkt davon.'], c: ['cock'], done: (s, u) => u.cock || s.engines[0].running, ask: 'Open the fuel cock. A pump starts to hum.' },
+      { do: 'Main power on', how: ['Flip the *Main power* switch.', 'This is the battery. It clicks, and fans and gyros in the cockpit start up. Without electricity the start button is dead, like the doorbell in a power outage.'], c: ['apu'], ready: (s, u) => !u.apu, busy: 'The battery is on, fans and gyros spin up.', done: s => s.apu.ready || s.engines[0].running, ask: 'Switch on the main power. The start switch needs it.' },
+      { do: 'Fuel cock on', how: ['Flip *Fuel cock*.', 'The main tap between tank and engine, like the water main for a whole house. A pump starts to hum quietly and pushes the fuel into the pipe. The small turbine drinks from it too.'], c: ['cock'], done: (s, u) => u.cock || s.engines[0].running, ask: 'Open the fuel cock. A pump starts to hum.' },
       go, turbine, light, idle,
     ],
     then: [
-      { do: 'Lever past the orange line', de: ['Schieb den Hebel *Throttle*| rechts unten| nach oben, über die orange Linie hinaus.', 'Bis zur Linie ist normales Vollgas. Darüber zündet der Nachbrenner, drei Stufen nacheinander. Jede gibt dir einen Tritt, wie beim Schalten im Rennauto. Bleib mal bei *Stage 2* stehen und schieb dann ganz hoch.'], main: 1, done: s => s.engines[0].ab > 0.1 },
-      { do: 'Take-off or Fly-by', de: FLY, act: 1 },
-      { do: 'Reverse, then lever up', de: ['Hebel ganz nach unten, dann *Reverse* an. Warte auf den Schlag und schieb den Hebel wieder hoch.', 'So bremst er nach der Landung. Drei Klappen schnappen hinter der Düse zu, und der Strahl schießt durch Schlitze im Rumpf nach vorne. Wie wenn du den Daumen auf den Gartenschlauch hältst. Der Pilot wählt das schon in der Luft, zuschnappen dürfen sie erst, wenn das Bugrad den Boden berührt.'], main: 1, c: ['reverse'], done: s => s.engines[0].reverser > 0.9 && s.engines[0].n1 > 50 },
-      { do: 'Shut down: lever back, fuel off', de: ['Hebel ganz nach unten, dann *Fuel* aus. Oder einfach *Shut down* drücken.', END[1]], main: 1, c: fuels(1), end: 1 }],
+      { do: 'Lever past the orange line', how: ['Push the *Throttle* lever| at the bottom right| up, past the orange line.', 'Up to the line is normal full power. Above it the afterburner lights, three stages one after the other. Each one gives you a kick, like shifting gears in a race car. Stop at *Stage 2* for a moment and then push it all the way up.'], main: 1, done: s => s.engines[0].ab > 0.1 },
+      { do: 'Takeoff or Fly-by', how: FLY, act: 1 },
+      { do: 'Reverse, then lever up', how: ['Lever all the way down, then *Reverse* on. Wait for the bang and push the lever up again.', 'This is how it brakes after landing. Three flaps snap shut behind the nozzle, and the jet shoots forward through slots in the fuselage. Like holding your thumb over the garden hose. The pilot selects it while still in the air, but the flaps may only close once the nose wheel touches the ground.'], main: 1, c: ['reverse'], done: s => s.engines[0].reverser > 0.9 && s.engines[0].n1 > 50 },
+      { do: 'Shut down: lever back, fuel off', how: ['Lever all the way down, then *Fuel* off. Or simply press *Shut down*.', END[1]], main: 1, c: fuels(1), end: 1 }],
     idle: 'The engine idles. Push the lever past the gate for afterburner.',
     hear: s => {
       const e = s.engines[0], shut = e.reverser > 0.5;
       if (s.reverse && s.motion === 'air') return 'Reverse is armed. The flaps wait until the wheels are on the ground.';
-      if (shut && e.n1 > 45) return 'The jet hits three closed flaps and leaves forward through slots around the fuselage. That is why it is so rough.';
+      if (shut && e.n1 > 45) return 'The jet hits three closed flaps and leaves forward through slots around the fuselage. That’s why it’s so rough.';
       if (e.reverser > 0.02 && !shut) return 'Compressed air moves the three flaps. The knocks are the flaps hitting their stops.';
       if (e.starter && !e.lit && e.hot < 0.3) return s.gts < 17 ? 'The dull whirr is an electric motor. It turns the start turbine until that one burns.' : e.n2 < 1 ? 'The start turbine under the fuselage, a small jet engine of its own.' : 'The clutch is in: the start turbine drags the heavy core along, and its whine sags a little.';
       if (e.lit && e.n2 < 32 && e.hot < 0.3) return 'The quick beats are nine flame cans catching fire one after the other.';
-      if (!e.lit && !e.starter && e.n2 > 2) return 'The fire is out. What is left is the breath of the blades, sinking slowly.';
+      if (!e.lit && !e.starter && e.n2 > 2) return 'The fire is out. What’s left is the breath of the blades, sinking slowly.';
       if (e.ab > 0.1 && s.zone < 3) return `Afterburner, stage ${s.zone} of 3. Every stage lights another ring of fuel, with a shove of its own.`;
       return jetHear(s, { buzz: 72, apu: s.cock ? 'The hum is the fuel pump. Everything waits for the start switch.' : 'Fans and gyros run on the battery. Nothing burns yet.', starter: 'The start turbine turns the core.', tip: n => rush(n / 100 * 8600 / 60 * Math.PI * 1.03, n / 100) });
     },
-    dials: [['N1', 'n1', 110, ' %', 102], ['N2', 'n2', 110, ' %'], ['EGT', 'egt', 900, ' °C']],
+    dials: [['N1', 'n1', 110, '%', 102], ['N2', 'n2', 110, '%'], ['EGT', 'egt', 900, ' °C']],
     // probe, nose, cockpit, air intake, the small wing in front, the big one with its kink, tail, nozzle
     body: [[8.9, 0], [8.0, 0.06], [7.9, 0.14], [6.9, 0.42], [5.4, 0.64], [3.9, 0.74], [3.7, 0.80], [3.55, 1.22], [2.5, 1.30], [-0.15, 2.66], [-0.50, 2.74], [-0.95, 2.72], [-0.95, 1.55], [-1.75, 2.45], [-2.35, 2.95], [-5.35, 5.10], [-5.75, 5.30], [-6.35, 5.28], [-6.25, 1.05], [-7.1, 0.92], [-7.55, 0.80], [-7.55, 0]],
     pods: [{ x: -0.7, y: 0, w: 1.25, l: 6.3 }], box: [12.6, -18.4, 11.4], tail: null,

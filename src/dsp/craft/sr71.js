@@ -37,7 +37,7 @@
       // the shared law expects a slow fan at idle; this shaft is at half speed there and yet pushes only a twentieth
       const k = mix(0.42, 1, smooth(0.56, 0.96, n)); v[0] *= k; v[1] *= k;
       // hollow tone of the long tailpipe behind the turbine, an organ pipe that the roar drowns later
-      const p = lv.pipe * h * smooth(0.10, 0.45, n) * (1 - 0.85 * smooth(0.62, 0.95, n)), f = (54 + 26 * n) * (1 + 0.05 * this.gust.v); for (let i = 0; i < 3; i++) this.pipe[i].add(nozzle, f * [1, 2.03, 3.1][i], p * [1, 0.8, 0.5][i], 0.99, len);
+      const p = lv.pipe * h * smooth(0.10, 0.45, n) * (1 - 0.95 * smooth(0.62, 0.95, n)), f = (54 + 26 * n) * (1 + 0.05 * this.gust.v); for (let i = 0; i < 3; i++) this.pipe[i].add(nozzle, f * [1, 2.03, 3.1][i], p * [1, 0.8, 0.5][i], 0.99, len);
       // the turbulence tears through the standing shock diamonds: a harsh band, strongest to the side and ahead
       const c = lv.cell * h * smooth(0.82, 1, n) * (0.45 + 0.85 * this.ab), w = 1 + 0.03 * this.growlW.v; this.cell[0].add(cells, mix(610, 500, this.ab) * w, c, 0.98, len); this.cell[1].add(cells, mix(1240, 1030, this.ab) * w, c * 0.55, 0.98, len);
       this.crack.add(nozzle, len); this.clunk.add(inlet, len);
@@ -107,7 +107,7 @@
       this.rms += (Math.sqrt(e / len) - this.rms) * 0.02; this.steep.run(y, mix(0.6, 5, load) / Math.max(0.004, this.rms));
       const g = LOUD * mix(1.75, 1, load); let d = this.dc; for (let j = 0; j < len; j++) { d += 0.0011 * (y[j] - d); out[j] += (y[j] - d) * g; } this.dc = d; // the idle a little louder than it is, or it gets lost in a living room
       const turn = Math.min(a, b), c = this.lit.map((l, k) => !l && this.on && this.t > k * 1.3 ? 1 : 0), m = c[0] + c[1]; // starter motors labour over every compression
-      const beat = 0.65 + 0.35 * Math.sin(this.v[c[0] ? 0 : 1].th * TAU * 8); this.motor[0].add(out, 410 + 60 * beat, 0.015 * m * beat, 0.3, len); this.motor[1].add(out, 1130 + 170 * beat, 0.010 * m * beat, 0.4, len);
+      const beat = 0.65 + 0.35 * Math.sin(this.v[c[0] ? 0 : 1].th * TAU * 8); this.motor[0].add(out, 440 + 12 * beat, 0.015 * m * beat, 0.5, len); this.motor[1].add(out, 1205 + 34 * beat, 0.010 * m * beat, 0.55, len);
       const s = pull ? smooth(400, 4800, turn) : 0; this.gear[0].add(out, turn / 60 * 23, 0.016 * s, 0.10, len); this.gear[1].add(out, turn / 60 * 37, 0.010 * s, 0.12, len); // right-angle gearbox
     }
   }
@@ -137,8 +137,8 @@
       emitters: em, jets, firstView: 'beside', engines: eng, carts: cart,
       flyby: { from: 1300, to: 2000, speed: 280, height: 65, side: 0, slant: 0.18, climb: 0.10, ref: 68 },
       views: {
-        beside: { at: [-7, -20, 0], ref: 23, facing: Math.PI / 2 }, // on the right, where the first engine is started
-        front: { at: [30, 4, 0], ref: 26, facing: Math.PI },
+        beside: { trim: 1.5, at: [-7, -20, 0], ref: 23, facing: Math.PI / 2 }, // on the right, where the first engine is started
+        front: { trim: -1, at: [30, 4, 0], ref: 26, facing: Math.PI },
         behind: { at: [-72, 28, 0], ref: 46, facing: -0.44 },
         cockpit: { inside: true },
         runway: { at: [420, 65, 0], ref: 65, fall: 1.15, facing: -Math.PI / 2 }, flyby: { fall: 0.85 },

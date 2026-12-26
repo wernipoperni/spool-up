@@ -4,14 +4,14 @@
   const { spin, power, some, FLY, END, fuels, rush, jetHear } = PlaneKit;
 
   // the switch is called ENG CRANK here, and the wings and the cart make steps of their own
-  const crank = (k, who, de) => spin([k], 20, 70, who, 'Air from the hose drives the starter turbine.', de, 42).map((q, i) => i === 0 ? Object.assign(q, { do: `${who}: Crank` }) : i === 2 ? Object.assign(q, { oops: [`Drück *Crank* bei Engine ${k} noch mal.`, q.oops[1]] }) : q);
+  const crank = (k, who, text) => spin([k], 20, 70, who, 'Air from the hose drives the starter turbine.', text, 42).map((q, i) => i === 0 ? Object.assign(q, { do: `${who}: Crank` }) : i === 2 ? Object.assign(q, { oops: [`Press *Crank* again for engine ${k}.`, q.oops[1]] }) : q);
 
   Planes.f14 = {
     name: 'Grumman F-14 Tomcat', engine: '2 x General Electric F110-GE-400 with afterburner', fact: 'In flight the wings swing by themselves: a computer picks the right angle for every speed.',
     count: 2, sides: ['left', 'right'], pick: 1, auto: 'Start both engines', view: 'beside', warmSet: { fuel1: 1, fuel2: 1 }, noPower: 'The starter has no air yet. The air cart has to run first.',
     views: [['beside', 'Beside the wing', [-6, -11.6]], ['front', 'In front', [13, -2.6]], ['behind', 'Behind', [-19, -7.6]], ['cockpit', 'Cockpit', [5.6, 0]]],
     groups: [
-      { title: 'Aircraft', items: [{ c: 'apu', kind: 'toggle', label: 'Air cart', tip: 'A cart beside the aircraft with a small turbine. Brings compressed air through a hose, and electricity.' }, { c: 'canopy', kind: 'toggle', label: 'Canopy', tip: 'Open or shut. You hear it from the cockpit.' }] },
+      { title: 'Aircraft', items: [{ c: 'apu', kind: 'toggle', label: 'Air cart', tip: 'A cart beside the aircraft with a small turbine. Brings electricity, and compressed air through a hose.' }, { c: 'canopy', kind: 'toggle', label: 'Canopy', tip: 'Open or shut. You hear it from the cockpit.' }] },
       { title: 'Engine 1, left', items: [{ c: 'starter1', kind: 'push', label: 'Crank', hold: 1 }, { c: 'fuel1', kind: 'guard', label: 'Fuel', tip: 'In the real cockpit you move the throttle from off to idle. That opens the fuel and starts the spark.' }] },
       { title: 'Engine 2, right', items: [{ c: 'starter2', kind: 'push', label: 'Crank', hold: 1 }, { c: 'fuel2', kind: 'guard', label: 'Fuel', tip: 'In the real cockpit you move the throttle from off to idle. That opens the fuel and starts the spark.' }] },
     ],
@@ -19,31 +19,31 @@
     side: [{ c: 'brake', kind: 'toggle', label: 'Brake', on: 1 }],
     steps: [
       ...power('Air cart', 'Switch on the air cart. The Tomcat has no small turbine of its own to start with.', [
-        ['Leg den Schalter *Air cart* um.', 'Der Tomcat hat kein eigenes Hilfstriebwerk an Bord, das spart Gewicht. Also fährt auf dem Flugzeugträger ein Wagen heran und steckt einen dicken Luftschlauch und ein Stromkabel an. Wie ein Tankwagen, nur dass er Luft bringt.'],
-        ['Nichts drücken, nur zuhören.', 'Ein Elektromotor surrt und dreht im Wagen eine kleine Turbine an, dann zündet sie. Erst wenn sie voll dreht, kommt genug Druck durch den Schlauch. Wie beim Wasserkocher: Eingeschaltet ist er sofort, fertig erst nach einer Weile.']]),
+        ['Flip the *Air cart* switch.', 'The Tomcat has no small extra engine of its own, which saves weight. So on the aircraft carrier a cart drives up and plugs in a fat air hose and a power cable. Like a fuel truck, except that it brings air.'],
+        ['Press nothing, just listen.', 'An electric motor whirrs and turns a small turbine in the cart, then it lights. Only at full speed does enough pressure come through the hose. Like a kettle: it’s on right away, but it takes a while to boil.']]),
       ...crank(2, 'Engine 2', [
-        ['Drück *Crank* bei Engine 2.', 'Crank heißt ankurbeln. In der echten Checkliste ist das rechte Triebwerk zuerst dran. Die Luft aus dem Schlauch bläst auf ein kleines Rad, und das dreht über Zahnräder den schweren Kern. Noch brennt nichts.'],
-        ['Warte auf 20 %, dann *Fuel* bei Engine 2 nach oben.', 'Fuel ist das Kerosin, die Prozentzahl (N2) die Drehzahl im Inneren. Kommt es zu früh, fehlt die Luft, und es lodert wie ein Feuerzeug, das viel zu weit aufgedreht ist. Drück ruhig mal absichtlich zu früh.'],
-        ['Nichts drücken, es läuft allein hoch.', 'Es wummst, das Feuer brennt. Bei 50 % lässt der Anlasser los und das Zischen hört auf. Ab da hält sich das Triebwerk selbst in Schwung, wie ein Schlitten, der erst einmal über die Kante geschoben ist. Idle heißt Leerlauf.']]),
+        ['Press *Crank* for engine 2.', 'To crank means to turn by force. In the real checklist the right engine goes first. The air from the hose blows on a small wheel, and that turns the heavy core through gears. Nothing burns yet.'],
+        ['Wait for 20%, then flip *Fuel* up for engine 2.', 'The fuel is kerosene, and the percentage (N2) is the speed of the inner part. If it comes too early, there’s not enough air, and it flares up like a lighter that’s turned up far too high. Go ahead and press it too early on purpose.'],
+        ['Press nothing, it speeds up by itself.', 'A thump, the fire is burning. At 50% the starter lets go and the hiss stops. From then on the engine keeps itself going, like a sled once it tips over the edge of a hill. Idle means it just ticks over.']]),
       ...crank(1, 'Engine 1', [
-        ['Drück *Crank* bei Engine 1.', 'Jetzt das linke. Den Strom macht das rechte inzwischen selbst. Eins nach dem anderen, weil ein Schlauch nur Luft für ein Triebwerk liefert.'],
-        ['Warte auf 20 %, dann *Fuel* bei Engine 1 nach oben.', 'Wie eben: erst Luft, dann Kerosin, dann Funke.'],
-        ['Nichts drücken, es läuft allein hoch.', 'Achte auf das Pfeifen, wenn beide laufen. Sie drehen nie ganz gleich schnell, darum schwebt der Ton hin und her. Wie zwei Leute, die nebeneinander gehen: Mal treten sie zusammen auf, mal abwechselnd.']]),
+        ['Press *Crank* for engine 1.', 'Now the left one. The right one already makes its own electricity. One after the other, because one hose only carries air for one engine.'],
+        ['Wait for 20%, then flip *Fuel* up for engine 1.', 'Same as before: first air, then fuel, then the spark.'],
+        ['Press nothing, it speeds up by itself.', 'Listen to the whistle when both are running. They never turn at quite the same speed, so the tone sways back and forth. Like two people walking side by side: sometimes they step together, sometimes in turn.']]),
     ],
     then: [
-      { do: 'Air cart off', de: ['Schalte *Air cart* wieder aus.', 'Beide laufen, er braucht keine Hilfe mehr. Die Mannschaft zieht Schlauch und Kabel ab und fährt den Wagen weg. Erst jetzt hörst du den Tomcat ganz allein.'], c: ['apu'], done: s => !s.apu.on },
-      { do: 'Wings forward', de: ['Schieb den Hebel *Wings*| rechts unten| nach oben, auf 20°.', 'Das Besondere am Tomcat: Er kann die Flügel anlegen wie ein Vogel. So passt er auf das enge Schiff. Zum Abheben macht er sie breit, das trägt besser. Es geht erst, wenn ein Triebwerk läuft und die Pumpen antreibt.'], c: ['sweep'], done: s => s.sweep < 0.03 },
-      { do: 'Levers past the orange line', de: ['Schieb die beiden Hebel| rechts unten| nach oben, über die orange Linie hinaus.', 'Bis zur Linie ist normales Vollgas. Darüber kommt der Nachbrenner: Hinten im heißen Strahl wird noch mal Kerosin angezündet, ein Ring nach dem anderen, von innen nach außen. Wie am Gasherd, wenn du weiter aufdrehst. Hör auf die kurzen Stöße.'], main: 1, done: s => s.engines[0].ab > 0.1 },
-      { do: 'Take-off or Fly-by', de: FLY, act: 1 }, { do: 'Shut down: levers back, fuel off', de: END, main: 1, c: fuels(2), end: 1 }],
+      { do: 'Air cart off', how: ['Switch *Air cart* off again.', 'Both are running and need no more help. The crew unplugs the hose and the cable and drives the cart away. Only now do you hear the Tomcat all by itself.'], c: ['apu'], done: s => !s.apu.on },
+      { do: 'Wings forward', how: ['Push the *Wings* lever| at the bottom right| up, to 20°.', 'This is what makes the Tomcat special: it can fold its wings back like a bird. That way it fits on the crowded ship. For takeoff it spreads them wide, which gives more lift. It only works once an engine is running and drives the pumps.'], c: ['sweep'], done: s => s.sweep < 0.03 },
+      { do: 'Levers past the orange line', how: ['Push both levers| at the bottom right| up, past the orange line.', 'Up to the line is normal full power. Above it comes the afterburner: at the back, more fuel is lit in the hot jet, one ring after the other, from the inside out. Like a gas stove when you keep turning it up. Listen for the short kicks.'], main: 1, done: s => s.engines[0].ab > 0.1 },
+      { do: 'Takeoff or Fly-by', how: FLY, act: 1 }, { do: 'Shut down: levers back, fuel off', how: END, main: 1, c: fuels(2), end: 1 }],
     idle: 'Both engines idle. Push the levers past the gate for afterburner.',
     hear: s => {
       const e = s.engines[0], run = some(s, x => x.running), still = s.motion === 'stand' && s.fly === null;
       if (still && s.sweeping) return run ? 'The whine is two hydraulic motors turning long screws. From full back to full forward takes about six seconds.' : 'The wings are driven by hydraulics. They only move once an engine runs.';
       if (s.canopy > 0.01 && s.canopy < 0.99) return 'Compressed gas moves the canopy. With it open, the whine of the engines comes straight in.';
-      if (still && run && e.ab < 0.05 && e.n1 > 88 && s.view !== 'front') return 'The slow throb: the two fans turn almost equally fast, but never quite, so their hum swells and fades.';
-      return jetHear(s, { buzz: 74, apu: 'A small jet engine on a cart beside the nose. It makes the compressed air for the starters.', starter: 'The hiss is the air from the hose, the rising whistle the starter turbine it drives.', tip: n => rush(n / 100 * 8600 / 60 * Math.PI * 0.97, n / 100) });
+      if (still && run && e.ab < 0.05 && e.n1 > 88 && s.view !== 'front') return 'The slow throb: the two fans turn at almost the same speed, but never quite, so their hum swells and fades.';
+      return jetHear(s, { buzz: 74, apu: 'A small jet engine on a cart beside the nose. It makes the compressed air for the starters.', starter: 'The hiss is the air from the hose, the rising whistle is the starter turbine it drives.', tip: n => rush(n / 100 * 8600 / 60 * Math.PI * 0.97, n / 100) });
     },
-    dials: [['N1', 'n1', 110, ' %', 104.5], ['N2', 'n2', 110, ' %'], ['EGT', 'egt', 1040, ' °C']],
+    dials: [['N1', 'n1', 110, '%', 104.5], ['N2', 'n2', 110, '%'], ['EGT', 'egt', 1040, ' °C']],
     // nose, cockpit, air intake, the glove the wings slide into, nacelle, tailplane, fin seen from above, nozzle, flat tail between the engines
     body: [[10.2, 0], [9.3, 0.28], [7.8, 0.56], [5.8, 0.78], [3.7, 0.88], [3.5, 1.05], [3.2, 2.3], [0.5, 3.42], [-0.2, 3.42], [-1.3, 2.75], [-4.3, 2.45], [-7.0, 4.85], [-8.0, 5.05], [-8.5, 4.95], [-7.5, 2.3],
       [-8.45, 2.5], [-7.2, 2.5], [-3.7, 2.1], [-7.4, 2.1], [-7.5, 1.95], [-8.2, 1.9], [-8.2, 0.9], [-7.0, 0.8], [-8.4, 0.55], [-8.8, 0.3], [-8.8, 0]],

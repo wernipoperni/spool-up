@@ -9,16 +9,18 @@
   // Take-off speeds of the middle and the high-pressure shaft, 5,900 and 9,100 rpm: redstar.gr, page about the D-18T.
   // Estimated, no public figure found: speed of the fan (from the usual tip speed of such fans, 420 m/s) and its 33 blades, blade counts of
   // the compressors, idle, light-up and EGT figures, exhaust speed, engine places on the wing (from photos), start order.
+  // The hum everybody knows: 252 Hz with 504 and 756 Hz above it, measured in two films of the An-225 (take-off 308 Hz coming, 211 Hz going; low pass 320
+  // and 208 Hz) and one of the An-124, Doppler shift taken out. Which part of the engine makes it is not known, so it is set by its pitch, not by blades.
   // In here N1 is the fan, nm the middle shaft, n2 the high-pressure shaft the starter turns (N3 on the gauge).
   const D18 = {
     rpm1: 3450, rpm2: 9100, idle2: 0.70, max1: 1.0, max2: 1.0,
     map: [[0, 0], [0.12, 0.012], [0.25, 0.04], [0.45, 0.11], [0.60, 0.18], [0.70, 0.255], [0.80, 0.44], [0.90, 0.70], [1.0, 1.0]],
-    fan: { blades: 33, dia: 2.33, grow: 1.5, orders: (k, r) => k >= 33 ? (k % 33 ? -17 : -3) : -15 + 13 * Math.max(Math.exp(-(((k - 2.5) / 0.9) ** 2)) * 0.95, Math.exp(-(((k - 5.5) / 1.8) ** 2)) * 0.85, Math.exp(-(((k - 11) / 2.6) ** 2)), Math.exp(-(((k - 17) / 2.4) ** 2)) * 0.8) + r.next() * 5 },
+    fan: { blades: 33, dia: 2.33, grow: 1.5, orders: (k, r) => k >= 33 ? (k % 33 ? -17 : -3) : -15 + 13 * Math.max(Math.exp(-(((k - 2.5) / 0.9) ** 2)) * 0.95, Math.exp(-(((k - 5.5) / 1.8) ** 2)) * 0.40, Math.exp(-(((k - 11) / 2.6) ** 2)), Math.exp(-(((k - 17) / 2.4) ** 2)) * 0.8) + r.next() * 5 },
     booster: 0, core: { blades: [47, 58], mix: [0.6, 0.3] }, turbine: [82, 94, 112], gear: 41, clatter: 4,
     starter: { ratio: 6.8, blades: 13, teeth: 27 }, motor: 0.27, motorTau: 6.0, cutout: 0.50, minFuel: 0.18, lightDelay: 1.7,
     spool: 0.0235, accel: 0.095, decel: 0.080, leverCurve: 0.66, fanLag: 0.65, coast: 8, drag: 0.080, egt: [440, 860],
     jet: { speed: 345, peak: [47, 52], hump: [0.75, 0.75], peak2: 128, finePeak: 230, shift: [0.03, 0.03] },
-    lv: { fan: 0.055, buzz: 0.112, booster: 0, core: 0.010, shaft: 0.010, inlet: 0.045, starter: 0.022, growl: 0.036, fine: 0.056, jet: 0.076, turbine: 0.020, light: 0.075, abBang: 0, howl: 0, siren: 0.0128, stall: 0.120 },
+    lv: { fan: 0.055, buzz: 0.072, booster: 0, core: 0.010, shaft: 0.010, inlet: 0.045, starter: 0.022, growl: 0.036, fine: 0.056, jet: 0.076, turbine: 0.020, light: 0.075, abBang: 0, howl: 0, siren: 0.0128, stall: 0.120, boom: 0.050 },
   };
   const MID = { rpm: 5900, blades: [37, 45], map: [[0, 0], [0.12, 0.05], [0.25, 0.13], [0.45, 0.30], [0.70, 0.53], [0.85, 0.77], [1.0, 1.0]] };
 
@@ -45,6 +47,7 @@
       const [, a, b, c] = this.saw; this.saw = [a, b, b, c]; // the howl of the shaft tones sets in early, not the bare blade tone first
       this.nm = 0; this.strain = 0; this.song = [0, 1, 2, 3, 4, 5].map(() => new Quick(sr, r)); this.aft = [new Quick(sr, r), new Quick(sr, r)];
       this.wave = Math.abs(r.next()); this.beat = 0; this.sway = new Wander(r, sr, 1.6); this.swell = [0, 1, 2].map(k => new Wander(r, sr, 0.35 + 0.2 * k)); this.lump = new Lobe(sr, r, LARGE, 0.05, 0.4); this.tmp = new Float32Array(F.B);
+      const own = new Rng(1 + this.wave * 1e6 | 0); this.boom = [0, 1, 2, 3, 4, 5].map(() => new Quick(sr, own));
     }
     warm() { super.warm(); this.nm = lerp(MID.map, this.n2); }
     settle() { super.settle(); if (this.running) this.nm = lerp(MID.map, this.n2); }
@@ -62,6 +65,8 @@
         [[a, 1.0 * sw[0]], [Math.abs(a - fan), 0.80 * sw[1]], [a + fan, 0.55 * sw[2]], [b, 0.50 * sw[1]], [Math.abs(b - fan), 0.50 * sw[0]], [Math.abs(a - 2 * fan), 0.45 * sw[2]]].forEach(([f, q], k) => this.song[k].add(inlet, f, g * q * low(f) * smooth(40, 160, f), 0.10 + 0.03 * k, len));
         this.aft[0].add(nozzle, fan, g * 0.42, 0.45, len); this.aft[1].add(nozzle, Math.abs(a - fan), g * 0.26, 0.5, len);
       }
+      const hum = o.lv.boom * Math.pow(smooth(0.15, 1, this.n1), 1.2);
+      [1, 0.55, 0.22].forEach((q, k) => { this.boom[k].add(nozzle, 252 * (k + 1) * this.n1 * o.rpm1 / D18.rpm1, hum * q, 0.16, len); this.boom[k + 3].add(inlet, 252 * (k + 1) * this.n1 * o.rpm1 / D18.rpm1, hum * q * 1.1, 0.16, len); });
       // while it crawls up to idle the middle compressor chokes and breathes in turns: a throaty flutter, about half as fast as the shaft
       const s = o.lv.stall * this.heat * smooth(0.22, 0.30, this.n2) * (1 - smooth(0.52, 0.64, this.n2)) * (this.lit ? 1 : 0);
       if (s > 1e-5 || this.lump.g > 1e-7) { const t = this.tmp; t.fill(0); this.lump.add(t, 66 + 60 * this.n2, s, 0.2); const w = clamp(fm * 0.47, 3, 30) / this.sr; for (let j = 0; j < len; j++) { this.beat += w; if (this.beat >= 1) this.beat -= 1; const c = 0.5 + 0.5 * Math.sin(this.beat * TAU); nozzle[j] += t[j] * (0.25 + 1.5 * c * c); } }
@@ -100,12 +105,13 @@
       emitters: em, jets, firstView: 'front', engines: eng, apu,
       flyby: { from: 900, to: 1300, speed: 84, height: 90, side: 0, slant: 0.12, climb: 0.09, ref: 60 },
       views: {
-        front: { at: [47, 0, 0], ref: 36, facing: Math.PI },
+        front: { trim: -0.5, at: [47, 0, 0], ref: 36, facing: Math.PI },
         beside: { at: [2, 44, 0], ref: 20, facing: -Math.PI / 2 },
         behind: { at: [-85, 34, 0], ref: 60, facing: -0.38 },
         hold: { inside: true }, cockpit: { inside: true },
         runway: { at: [480, 75, 0], ref: 62, fall: 1.15, facing: -Math.PI / 2 }, flyby: { fall: 0.85 },
       },
+      trim: -2.5,
       perf: { accel: 2.2, vr: 78, climb: 9, vmax: 150 },
       thrust: () => eng.reduce((a, e) => a + Math.pow(e.n1, 2.2) * (1 - 1.35 * e.rev), 0) / 6,
       brakes: () => brake,

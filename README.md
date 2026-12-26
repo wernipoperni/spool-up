@@ -10,10 +10,10 @@ There is not a single sound recording in here. Your browser works out every soun
 
 ## What you can do
 
-- Start 17 machines in a simplified version of their real start order. A checklist tells you what to press and explains it in very plain words, in English or German.
+- Start 17 machines in a simplified version of their real start order. A checklist tells you what to press and explains it in very plain words.
 - Push the levers, light the afterburner, sweep the wings, drop the nose, fire a starter cartridge, count down a Space Shuttle.
 - Listen from different places: in front, beside, behind, in the cockpit.
-- Stand beside the runway at take-off, or let it fly over your head at a speed and height of your choice.
+- Stand beside the runway at takeoff, or let it fly over your head at a speed and height of your choice.
 - Plays in 5.1 surround where the browser offers six channels, otherwise in stereo.
 
 | | |
@@ -30,10 +30,12 @@ There is not a single sound recording in here. Your browser works out every soun
 
 The sounds were tuned by measuring, by comparing some of them with real recordings, and by taste, not by people who work with these machines. If you have stood next to one of them: what sounds wrong? Please open an [issue](https://github.com/wernipoperni/spool-up/issues) and name the aircraft, the moment (start, idle, full power, fly-by) and whether you listened on speakers or headphones.
 
+What is already known to be off, and what nobody has tested yet, is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
 ## Good to know
 
 - Made for a computer with a mouse and decent speakers. Phones have not been tested.
-- Tested in Firefox and Edge on Windows.
+- Tested in Firefox and Edge on Windows only.
 - It is a toy, not a training tool. Start procedures are simplified. Shaft speeds, blade counts and temperatures come from public sources where they could be found, the rest is estimated. The top of each file in `src/dsp` says which is which.
 - The code was written with Claude, an AI by Anthropic.
 

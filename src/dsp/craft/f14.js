@@ -64,8 +64,8 @@
       emitters: em, jets, firstView: 'beside', engines: eng, cart,
       flyby: { from: 1350, to: 1900, speed: 278, height: 50, side: 0, slant: 0.28, climb: 0.16, ref: 60 },
       views: {
-        beside: { at: [-9, 15, 0], ref: 15, facing: -Math.PI / 2 },
-        front: { at: [19, 3.5, 0], ref: 17, facing: Math.PI },
+        beside: { trim: 4, at: [-9, 15, 0], ref: 15, facing: -Math.PI / 2 },
+        front: { trim: -6, at: [19, 3.5, 0], ref: 17, facing: Math.PI },
         behind: { at: [-46, 19, 0], ref: 29, facing: -0.44 },
         cockpit: { inside: true },
         runway: { at: [400, 55, 0], ref: 55, fall: 1.15, facing: -Math.PI / 2 }, flyby: { fall: 0.85 },

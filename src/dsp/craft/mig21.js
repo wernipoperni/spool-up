@@ -56,8 +56,8 @@
       emitters: [inlet, nozzle, belly, tail, gear, air, pod], jets, firstView: 'beside', engines: [e],
       flyby: { from: 1350, to: 1900, speed: 278, height: 35, side: 0, slant: 0.26, climb: 0.13, ref: 66 },
       views: {
-        beside: { at: [-7, 13, 0], ref: 15, facing: -Math.PI / 2 },
-        front: { at: [20, 3.6, 0], ref: 16, facing: Math.PI },
+        beside: { trim: 1, at: [-7, 13, 0], ref: 15, facing: -Math.PI / 2 },
+        front: { trim: -3, at: [20, 3.6, 0], ref: 16, facing: Math.PI },
         behind: { at: [-40, 16, 0], ref: 28, facing: -0.44 },
         cockpit: { inside: true },
         runway: { at: [330, 45, 0], ref: 48, fall: 1.15, facing: -Math.PI / 2 }, flyby: { fall: 0.85 },
@@ -96,7 +96,7 @@
         e.fuel = !!fuel && press > 0; if (!e.lit && !pilot) e.wait = Math.min(e.wait, 0.4); // nothing burns without them
         const hot = e.running && e.abLit && boost && (f || reheat > 0.9);
         if (hot) { if ((used += dt) > LIMIT) { boost = 0; step2.hit(0.05, 300, 1.4, 0.001, 0.04, 0.6); } }
-        if (hot && !extra && e.ab > FULL - 0.02) { extra = 0.001; thump.hit(0.36, 40, 0.8, 0.018, 0.26, 0.35); thump2.hit(0.28, 175, 0.5, 0.012, 0.38); crack.hit(0.16, 1500, 0.5, 0.004, 0.16); }
+        if (hot && !extra && e.ab > FULL - 0.02) { extra = 0.001; thump.hit(0.19, 40, 0.8, 0.018, 0.26, 0.35); thump2.hit(0.14, 175, 0.5, 0.012, 0.38); crack.hit(0.09, 1500, 0.5, 0.004, 0.16); }
         extra = clamp(extra + (hot && extra ? dt / 0.7 : -dt / 0.4), 0, 1); R.max2 = 1 + 0.03 * extra;
         e.lever = f ? 1 : set; const want = fill(f ? 1 : reheat); e.abWant = want > FULL && !extra ? FULL : want; e.step(dt, s);
         if (e.ab > 0.52 && !second) { second = 1; thump.hit(0.22, 48, 0.8, 0.02, 0.18, 0.4); } if (e.ab < 0.4) second = 0; // its second ring
@@ -120,9 +120,10 @@
         const x = e.n1, f1 = x * R.rpm1 / 60, f2 = e.n2 * R.rpm2 / 60, I = inlet.buf, O = nozzle.buf, G = belly.buf, idle = e.heat * (1 - smooth(0.45, 0.85, x)); raw.fill(0); e.render(len, raw, O);
         way.push(raw, len); for (let j = 0; j < len; j++) I[j] += way.read(j, 64 + clamp(late(), -60, 60)) * (1 + clamp(strong(), -0.9, 1.5));
         // No bypass air wraps this jet. It meets the still air naked and rips it in short, hard jerks that all speakers share.
-        const v = e.now, lit = smooth(0, 0.5, e.ab), a = tear.step(), b = tear2.step(), w = swell.step(), loud = smooth(0.35, 0.95, x), rip = Math.exp((0.05 + 0.11 * loud + 0.03 * lit) * a + (0.05 + 0.08 * loud) * b + 0.05 * w);
+        const v = e.now, lit = smooth(0, 0.5, e.ab), a = tear.step(), b = tear2.step(), w = swell.step(), loud = smooth(0.35, 0.95, x), jerk = (0.05 + 0.11 * loud + 0.03 * lit) * a + (0.05 + 0.08 * loud) * b + 0.05 * w, cap = 0.20 - 0.10 * extra, rip = Math.exp(jerk > 0 ? cap * Math.tanh(jerk / cap) : jerk); // no jerk goes beyond 22 %, the limiter would only flatten it
         for (let k = 0; k < 8; k++) back[k] = v[k];
-        back[0] = v[0] * rip * (1 + 0.10 * extra); back[1] = v[1] * rip * rip * (1 + 0.16 * extra); back[5] = v[5] * (1 + 0.20 * a * loud); back[6] = v[6] + 0.05 * lit;
+        // the emergency mode comes as more jet through e.ab already, 1.5 dB louder in all; without these factors its shocks run into the limiter
+        back[0] = v[0] * rip * (1 - 0.15 * extra); back[1] = v[1] * rip * rip * (1 - 0.35 * extra); back[5] = v[5] * (1 + 0.20 * a * loud); back[6] = v[6] + 0.05 * lit;
         thump.add(O, len); thump2.add(O, len); crack.add(O, len); spit[0].add(O, len); spit[1].add(O, len);
         const g = 0.020 * Math.pow(x, 2.4) * e.heat * (1 + 0.5 * e.ab); shaft[0].add(O, f1, g * 0.6, 0.6, len); shaft[1].add(O, f1 * 2, g * 0.6, 0.7, len); shaft[2].add(O, f2 + f1, g * 0.5, 0.75, len);
         const q = 0.017 * Math.pow(x, 0.8) * idle; skirt[0].add(I, f1 * 24, q, 0.97, len); skirt[1].add(I, f1 * 31, q * 0.7, 0.97, len);

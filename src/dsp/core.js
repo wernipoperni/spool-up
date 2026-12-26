@@ -305,7 +305,7 @@
 
     control(name, v) {
       if (name === 'view') { if (this.views[v]) this.next = v !== this.view || this.home || this.fly ? v : null; }
-      else if (name === 'format') { this.format = v; }
+      else if (name === 'format') { if (this.t < 0.05) this.format = v; else this.turnTo = v; } // while it sounds, the change hides in a short dip
       else if (name === 'volume') this.volume = v; else if (name === 'sub') this.sub = v;
       else if (name === 'click') this.panel.hit(v);
       else if (name === 'flyby') { if (!this.fly) { this.next = 'flyby'; this.path = v && v.speed ? v : null; } } // 1 = as the aircraft likes it, or { speed in m/s, height in m }
@@ -466,6 +466,8 @@
         all += e; gap += dg * e; far += r * e; wet += w1 * e; lfe += w2 * e; lp += cut * e;
         for (let c = 0; c < 5; c++) { const g = pg[K[c]] ** 2, m = M[c], a = e1 * g, b = e2 * g; m[0] += a; m[1] += b; m[2] += a * v8[2]; m[3] += a * v8[3]; m[4] += b * v8[4]; m[5] += a * v8[5]; m[6] += (a + b) * v8[6]; m[7] += a * v8[7]; }
       }
+      // two speakers get two turbulences, not five mixed into each other: adding independent noise would blunt the shocks. Same energy as in fold().
+      if (this.format !== '5.1') { const h = this.format === 'headphones', c = h ? 0.49 : 0.5, q = h ? 0.7225 : 0.5625; for (let k = 0; k < 8; k++) { M[0][k] += c * M[2][k] + q * M[3][k]; M[1][k] += c * M[2][k] + q * M[4][k]; M[2][k] = M[3][k] = M[4][k] = 0; } }
       const s = this.say, D = this.dry, E = this.wet, S = D[3]; if (all < 1e-13 && !this.loud) return; this.loud = all >= 1e-13;
       s.cut = all > 0 ? lp / all : 4000; s.gap = all > 0 ? clamp(gap / all, 0, 1500) : 0; s.ground = V.inside ? 0 : moving ? 0.42 : 0.22; const w = all > 0 ? wet / all : 0, l = all > 0 ? lfe / all : 0;
       for (let c = 0; c < 5; c++) {
@@ -500,12 +502,16 @@
       for (const c of [0, 1, 2, 4, 5]) { const b = D[c]; let s = 0; for (let j = 0; j < B; j++) s += b[j] * b[j]; e += s; }
       { const b = D[3]; let s = 0; for (let j = 0; j < B; j++) s += b[j] * b[j]; e += s * 0.6; }
       e /= B; const k = 1 - Math.exp(-B / sr / (e > this.env ? 0.09 : 0.9)); this.env += k * (e - this.env);
+      // trim (of the aircraft and of the place, in dB) sets the order at full power: a burner beats an airliner. The true gap of 20 dB and more would not fit
+      // into a living room, so only the order is right. Idle is left alone.
       const lv = 10 * Math.log10(this.env + 1e-9), T = -9, over = Math.max(0, lv - T);
-      const want = db(-over * 0.5), c0 = this.comp; this.comp = want;
+      const tv = (this.plane.trim || 0) + ((this.fly || !this.plane.views[this.view] ? 0 : this.plane.views[this.view].trim) || 0); this.trim = this.trim === undefined ? tv : this.trim + (tv - this.trim) * 0.04;
+      const want = db(-over * 0.5 + this.trim * smooth(-28, -12, lv)), c0 = this.comp; this.comp = want;
       const st = this.format !== '5.1'; if (st) this.fold();
+      const d0 = this.dip === undefined ? 1 : this.dip; let d1 = clamp(d0 + (this.turnTo ? -1 : 1) * B / sr / 0.03, 0, 1); this.dip = d1; if (this.turnTo && d1 === 0) { this.format = this.turnTo; this.turnTo = null; }
       const N = st ? 2 : 6;
       let pk = 0;
-      for (let c = 0; c < N; c++) { const b = D[c]; for (let j = 0; j < B; j++) { const v = b[j] * (c0 + (want - c0) * j / B) * (f0 + (this.fade - f0) * j / B); b[j] = v; const a = v < 0 ? -v : v; if (a > pk) pk = a; } }
+      for (let c = 0; c < N; c++) { const b = D[c]; for (let j = 0; j < B; j++) { const v = b[j] * (c0 + (want - c0) * j / B) * (f0 + (this.fade - f0) * j / B) * (d0 + (d1 - d0) * j / B); b[j] = v; const a = v < 0 ? -v : v; if (a > pk) pk = a; } }
       // look-ahead limiter: the block before this one is what goes out now
       const need = Math.min(1, 0.89 / (pk + 1e-9)), last = this.need || 1, l0 = this.lim; this.need = need;
       const u0 = this.gain, u1 = this.gain = u0 + (this.volume - u0) * 0.08; const l1 = Math.min(need, last, l0 + (1 - l0) * (1 - Math.exp(-B / sr / 0.25)), 1); this.lim = l1;

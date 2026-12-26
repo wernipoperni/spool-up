@@ -48,3 +48,5 @@ if __name__ == "__main__":
     page = build(only)
     target.write_text(page, "utf-8", newline="\n")
     print(f"{target}  {len(page.encode()) / 1e6:.2f} MB")
+    known = [q for q in (ROOT / "KNOWN_ISSUES.md").read_text("utf-8").splitlines() if q.startswith("- ")]
+    print(f"KNOWN ISSUES, {len(known)} open. Show them to the user before anything is uploaded:", *known, sep="\n  ")

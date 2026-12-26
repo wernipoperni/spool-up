@@ -19,7 +19,6 @@
   "ui/planes.js",
   "ui/craft/*.js",
   "ui/list.js",
-  "ui/english.js",
   "ui/audio.js",
   "ui/app.js"
  ]

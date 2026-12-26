@@ -1,38 +1,38 @@
 // MiG-21bis: the page entry and the cutaway of its Tumansky R-25-300, with the nose and its cone moved up close to the engine.
 (() => {
   'use strict';
-  const { pc, spin, FLY, END, fuels, rush, jetHear } = PlaneKit, seen = { cone: 0, at: 0 }; // seen: what the drawing needs to know beyond the engine
+  const { pc, spin, FLY, END, fuels, rush, elsewhere, jetHear } = PlaneKit, seen = { cone: 0, at: 0 }; // seen: what the drawing needs to know beyond the engine
 
   const [go, light, idle] = spin([1], 12, 50, 'Engine', 'An electric motor turns it over, slowly and roughly.', [
-    ['Drück *Start*.', 'Hier zieht kein kleines Triebwerk und keine Druckluft, sondern ein Elektromotor an der Batterie. Er bekommt den Strom in Stufen, darum klackt es zweimal, und das Schleifen wird jedes Mal schneller. Wie ein Karussell, das man nicht mit einem Ruck anwirft.'],
-    ['Warte auf 12 %, dann *Fuel* nach oben.', 'Das Prozent (N2) zeigt, wie schnell sich der innere Teil dreht. Jetzt kommt das Kerosin für alle zehn Brennrohre dazu und fängt an den kleinen Flammen Feuer. Du hörst ein dumpfes Wumm, wie beim Gasherd, wenn du zu spät das Streichholz hinhältst.'],
-    ['Nichts drücken, es läuft allein hoch.', 'Feuer und Elektromotor schieben jetzt zusammen. Bei 34 % schaltet sich der Motor ab. Von da an macht er das Gegenteil: Das Triebwerk dreht ihn, und er lädt die Batterie, wie der Dynamo am Fahrrad. Bei 50 % ist Leerlauf, auf Englisch Idle.']], 32);
-  idle.oops = ['Drück *Start* noch mal.', 'Der Elektromotor hat zu früh losgelassen. Das Feuer ist noch zu schwach, um die schweren Schaufeln allein zu drehen, und braucht noch einen Schubs.'];
+    ['Press *Start*.', 'What turns the engine here isn’t a small extra engine or compressed air but an electric motor that runs on the battery. It gets its power in steps, so there are two clacks, and the grinding gets faster each time. Like a merry-go-round: one push isn’t enough to get it going.'],
+    ['Wait for 12%, then flip *Fuel* up.', 'The percentage (N2) shows how fast the inner part turns. Now the fuel for all ten flame tubes joins in and catches fire from the small flames. You hear a dull whoomp, like a gas stove that’s lit a moment too late.'],
+    ['Press nothing, it speeds up by itself.', 'Fire and electric motor now push together. At 34% the motor switches off. From then on it does the opposite: the engine turns it, and it charges the battery, like the dynamo on a bicycle. At 50% it idles, which means it just ticks over.']], 32);
+  idle.oops = ['Press *Start* again.', 'The electric motor let go too early. The fire is still too weak to turn the heavy blades alone and needs another push.'];
   const igniters = {
-    do: 'Two igniter flames', de: ['Nichts drücken, nur zuhören.', 'Es tickt schnell, das sind die Zündfunken. Dann macht es zweimal leise puff: Zwei kleine Zündflammen brennen. Sie sind das Anzündholz für das große Feuer, denn dicke Scheite gehen mit einem Funken allein nicht an.'],
+    do: 'Two igniter flames', how: ['Press nothing, just listen.', 'It ticks quickly, those are the sparks. Then come two quiet puffs: two small igniter flames are burning. They’re the kindling for the big fire, because thick logs don’t light from a spark alone.'],
     ready: () => false, now: s => pc(s.engines[0].n2), bar: s => s.engines[0].n2 / 7.2, busy: s => s.pump ? 'The starter grinds, sparks tick. Two small flames light first.' : 'The starter turns, but the igniters get no fuel. Turn on the fuel pump.', done: s => s.pilot > 1 || s.engines[0].lit,
   };
 
   Planes.mig21 = {
-    name: 'MiG-21bis', engine: '1 x Tumansky R-25-300 with afterburner', fact: 'Its emergency afterburner gives up to 97 kN, more than twice the dry thrust, but only low down and for a few minutes.',
+    name: 'MiG-21bis', engine: '1 x Tumansky R-25-300 with afterburner', fact: 'Its emergency afterburner gives up to 97 kN, more than twice the dry thrust, but only at low altitude and for a few minutes.',
     count: 1, sides: [''], pick: 0, auto: 'Start the engine', view: 'beside', warmSet: { apu: 1, pump: 1, fuel1: 1 }, quit: ['boost', 'pump', 'apu'], noPower: 'The start button is dead. Turn on the battery first.',
     views: [['beside', 'Beside the wing', [-4.6, -7.2]], ['front', 'In front', [10.0, -2.3]], ['behind', 'Behind', [-14.2, -5.4]], ['cockpit', 'Cockpit', [3.6, 0]]],
     groups: [
       { title: 'Aircraft', items: [{ c: 'apu', kind: 'toggle', label: 'Battery', tip: 'Runs the gyros and the starter. Without it the start button does nothing.' }, { c: 'pump', kind: 'toggle', label: 'Fuel pump', tip: 'Pushes fuel from the tank to the engine. Turn it off while the engine runs: the pipes last for three more seconds.' }, { c: 'cone', kind: 'toggle', label: 'Nose cone', tip: 'Pushes the cone in the air intake forward. In flight it moves by itself, from one and a half times the speed of sound. Best heard from the front.' }] },
-      { title: 'Engine', items: [{ c: 'starter1', kind: 'push', label: 'Start', hold: 1, tip: 'An electric motor turns the engine. It lets go by itself at 34 %.' }, { c: 'fuel1', kind: 'guard', label: 'Fuel', tip: 'In the real cockpit you move the throttle from stop to idle.' }] },
+      { title: 'Engine', items: [{ c: 'starter1', kind: 'push', label: 'Start', hold: 1, tip: 'An electric motor turns the engine. It lets go by itself at 34%.' }, { c: 'fuel1', kind: 'guard', label: 'Fuel', tip: 'In the real cockpit you move the throttle from stop to idle.' }] },
     ],
     levers: [{ c: 'throttle1', label: 'Throttle', main: 1 }], gate: 0.72, burner: 'afterburner', marks: [[0, 'Idle'], [0.72, 'Dry'], [1, 'Max']],
-    side: [{ c: 'boost', kind: 'toggle', label: 'ChR', tip: 'Chrezvychayny rezhim, emergency mode. Works only with the lever at the very top. A second pump pours in more fuel. The engine stands that for a few minutes only, here it is three.' }, { c: 'chute', kind: 'toggle', label: 'Brake chute', tip: 'A parachute in the tail. It is thrown out as soon as the wheels are back on the runway: take off, pull the lever down and wait.' }, { c: 'brake', kind: 'toggle', label: 'Brake', on: 1 }],
+    side: [{ c: 'boost', kind: 'toggle', label: 'ChR', tip: 'Chrezvychayny rezhim, emergency mode. Works only with the lever at the very top. A second pump pours in more fuel. The engine can only take that for a few minutes. Here it’s three.' }, { c: 'chute', kind: 'toggle', label: 'Brake chute', tip: 'A parachute in the tail. It’s thrown out as soon as the wheels are back on the runway: take off, pull the lever down and wait.' }, { c: 'brake', kind: 'toggle', label: 'Brake', on: 1 }],
     steps: [
-      { do: 'Battery on', de: ['Leg den Schalter *Battery* um.', 'Es klackt, und im Cockpit laufen die Kreisel hoch. Das sind kleine Brummkreisel, die dem Piloten auch in den Wolken zeigen, wo oben ist. Ohne Batterie ist der Startknopf tot.'], c: ['apu'], ready: (s, u) => !u.apu, busy: 'The battery is on, the gyros run up.', done: s => s.apu.ready || s.engines[0].running, ask: 'Switch on the battery. The starter needs it.' },
-      { do: 'Fuel pump on', de: ['Leg *Fuel pump* um.', 'Eine Pumpe im Tank summt los und drückt das Kerosin nach vorne zum Triebwerk, wie das Herz das Blut. Auch die kleinen Zündflammen trinken gleich davon.'], c: ['pump'], done: (s, u) => u.pump || s.engines[0].running, ask: 'Turn on the fuel pump. It starts to hum.' },
+      { do: 'Battery on', how: ['Flip the *Battery* switch.', 'It clicks, and the gyros in the cockpit spin up. They’re small spinning tops that show the pilot which way is up, even in the clouds. Without the battery the start button is dead.'], c: ['apu'], ready: (s, u) => !u.apu, busy: 'The battery is on, the gyros spin up.', done: s => s.apu.ready || s.engines[0].running, ask: 'Switch on the battery. The starter needs it.' },
+      { do: 'Fuel pump on', how: ['Flip *Fuel pump*.', 'A pump in the tank starts to hum and pushes the fuel forward to the engine, the way your heart pumps blood. The small igniter flames will drink from it too.'], c: ['pump'], done: (s, u) => u.pump || s.engines[0].running, ask: 'Turn on the fuel pump. It starts to hum.' },
       go, igniters, light, idle,
     ],
     then: [
-      { do: 'Lever past the orange line', de: ['Schieb den Hebel *Throttle*| rechts unten| nach oben, über die orange Linie hinaus.', 'Bis zur Linie ist normales Vollgas, trocken und fauchend. Darüber spritzt Kerosin in den heißen Strahl hinter der Turbine und brennt dort noch einmal. Das ist der Nachbrenner.'], main: 1, done: s => s.engines[0].ab > 0.1 },
-      { do: 'ChR on, lever at the top', de: ['Schalte *ChR* ein und lass den Hebel ganz oben.', 'Das Besondere an der MiG-21bis: ein Notfall-Gang über dem Vollgas. Eine zweite Pumpe kippt noch mehr Kerosin hinein, und du bekommst einen Extratritt. Nach drei Minuten ist hier Schluss, sonst wird es dem Triebwerk zu heiß. Wie ein Sprint: Den hältst du auch nicht lange durch.'], main: 1, c: ['boost'], done: s => s.chr },
-      { do: 'Take-off or Fly-by', de: FLY, act: 1 },
-      { do: 'Shut down: lever back, fuel off', de: ['Hebel ganz nach unten, dann *Fuel* aus. Oder einfach *Shut down* drücken.', END[1]], main: 1, c: fuels(1), end: 1 }],
+      { do: 'Lever past the orange line', how: ['Push the *Throttle* lever| at the bottom right| up, past the orange line.', 'Up to the line is normal full power, dry and hissing. Above it, fuel sprays into the hot jet behind the turbine and burns there once more. That’s the afterburner.'], main: 1, done: s => s.engines[0].ab > 0.1 },
+      { do: 'ChR on, lever at the top', how: ['Switch on *ChR* and leave the lever at the top.', 'This is what makes the MiG-21bis special: an emergency gear above full power. A second pump pours in even more fuel, and you get an extra kick. Here it ends after three minutes, or the engine would get too hot. Like a sprint: you can’t keep that up for long either.'], main: 1, c: ['boost'], done: s => s.chr },
+      { do: 'Takeoff or Fly-by', how: FLY, act: 1 },
+      { do: 'Shut down: lever back, fuel off', how: ['Lever all the way down, then *Fuel* off. Or simply press *Shut down*.', END[1]], main: 1, c: fuels(1), end: 1 }],
     idle: 'The engine idles. Push the lever past the gate for afterburner.',
     hear: s => {
       const e = s.engines[0], moving = Math.abs(s.cone - seen.at) > 0.0005; seen.cone = seen.at = s.cone;
@@ -41,13 +41,13 @@
       if (moving && e.n1 < 60) return 'The nose cone is on its way, pushed by oil pressure. It narrows the mouth of the intake.';
       if (e.starter && !e.lit && e.hot < 0.3) return s.pilot ? 'Two small igniter flames burn. Under them the electric starter grinds on.' : s.pump ? 'The rough grinding is the electric starter. Every clack gives it more voltage. The ticking is the sparks.' : 'The rough grinding is the electric starter. Without the fuel pump nothing can light.';
       if (e.lit && e.n2 < 30 && e.hot < 0.3) return 'The dull whoomp: ten flame tubes caught fire from two small flames.';
-      if (!e.lit && !e.starter && e.n2 > 2) return 'The fire is out. What is left is the breath of the blades, sinking quickly.';
-      if (s.chr) return `Emergency afterburner: a second pump, the compressor at 106 %. ${Math.ceil(s.left)} seconds are left.`;
-      if (e.ab > 0.1) return s.left <= 0 ? 'The three minutes are over, the emergency mode is off. This is the normal afterburner.' : 'Afterburner. No cool air wraps this jet, so it tears at the air with bare, hard shocks.';
+      if (!e.lit && !e.starter && e.n2 > 2) return 'The fire is out. What’s left is the breath of the blades, sinking quickly.';
+      if (s.chr) return `Emergency afterburner: a second pump, the compressor at 106%. ${Math.ceil(s.left)} seconds are left.`;
+      if (e.ab > 0.1) return s.left <= 0 ? 'The three minutes are over, the emergency mode is off. This is the normal afterburner.' : elsewhere(s) || 'Afterburner. No cool air wraps this jet, so it tears at the air with bare, hard shocks.';
       if (e.running && e.n1 < 50) return 'Idle: the howl comes from the air intake in the nose, the dry hiss from the bare jet at the back.';
       return jetHear(s, { buzz: 74, apu: s.pump ? 'The hum is the fuel pump. Everything waits for the start button.' : 'The gyros run on the battery. Nothing burns yet.', starter: 'The electric starter turns the core.', tip: n => rush(n / 100 * 11150 / 60 * Math.PI * 0.77, n / 100) });
     },
-    dials: [['N1', 'n1', 110, ' %', 102], ['N2', 'n2', 110, ' %'], ['EGT', 'egt', 900, ' °C']],
+    dials: [['N1', 'n1', 110, '%', 102], ['N2', 'n2', 110, '%'], ['EGT', 'egt', 900, ' °C']],
     // cone, lip of the intake, slim body, delta wing, tailplane with the little rods at its tips, nozzle
     body: [[7.45, 0], [6.75, 0.24], [6.72, 0.45], [5.6, 0.56], [3.6, 0.62], [1.75, 0.64], [-2.75, 3.42], [-2.95, 3.58], [-3.35, 3.58], [-3.45, 0.66], [-4.55, 0.62], [-5.95, 1.72], [-5.55, 1.80], [-5.55, 1.88], [-6.85, 1.88], [-6.35, 0.60], [-6.75, 0.52], [-6.95, 0.44], [-6.95, 0]],
     pods: [{ x: -2.3, y: 0, w: 0.86, l: 4.6 }], box: [11.6, -16.6, 10.2], tail: null,

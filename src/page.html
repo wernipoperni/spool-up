@@ -6,6 +6,15 @@
 <meta name="claude:search" content="Aircraft engine simulator: start a B-1B Lancer, Spitfire or Boeing 777 engine by hand and hear it in 5.1 surround, stereo or headphones.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Start real aircraft engines by hand and hear them, worked out live from their physics.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Spool up">
+<meta property="og:description" content="Start aircraft engines by hand, from a Spitfire to the Space Shuttle. Every sound is worked out live in your browser.">
+<meta property="og:url" content="https://wernipoperni.github.io/spool-up/">
+<meta property="og:image" content="https://wernipoperni.github.io/spool-up/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cutaway drawing of a jet engine with its afterburner lit">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="dark">
 <style>/*CSS*/</style>
 </head>
@@ -41,7 +50,7 @@
   </section>
 
   <section id="todo" aria-label="Checklist">
-    <div class="cap"><h2>Checklist</h2><button type="button" class="line quiet" id="tongue" title="Language of the explanations"></button><button type="button" class="line quiet" id="fold" aria-expanded="true">Hide <kbd>L</kbd></button></div>
+    <div class="cap"><h2>Checklist</h2><button type="button" class="line quiet" id="fold" aria-expanded="true">Hide <kbd>L</kbd></button></div>
     <ol id="lines"></ol>
     <p id="byitself" class="small"></p>
   </section>
@@ -64,7 +73,7 @@
     <div class="acts">
       <button type="button" class="big" id="auto">Start</button>
       <button type="button" class="line" id="skip">Skip to idle <kbd>S</kbd></button>
-      <button type="button" class="line" id="takeoff">Take-off <kbd>T</kbd></button>
+      <button type="button" class="line" id="takeoff">Takeoff <kbd>T</kbd></button>
       <button type="button" class="line" id="flyby">Fly-by <kbd>F</kbd></button>
       <button type="button" class="line quiet" id="passing" data-open="pass" title="Speed and height of the fly-by"></button>
       <button type="button" class="line" id="return" hidden>Back to the stand</button>
@@ -85,9 +94,9 @@
 </div>
 
 <dialog id="hangar" aria-label="All aircraft">
-  <div class="top"><h2>Aircraft</h2><p>Those on top can be started, the others are still waiting for their engines.</p><button type="button" class="line shut">Close</button></div>
+  <div class="top"><h2>Aircraft</h2><p>The ones at the top can be started. The others are still waiting for their engines.</p><button type="button" class="line shut">Close</button></div>
   <div id="cards"></div>
-  <details><summary>Photo credits</summary><p id="credits"></p></details>
+  <details><summary>Photo credits</summary><p>All photos were cropped and scaled down.</p><p id="credits"></p></details>
 </dialog>
 
 <dialog id="sound" aria-label="Sound settings">
@@ -122,13 +131,13 @@
     <dt><kbd>Shift</kbd> + drag</dt><dd>Move a single lever</dd>
     <dt><kbd>1</kbd> to <kbd>6</kbd></dt><dd>Look into this engine</dd>
     <dt><kbd>V</kbd></dt><dd>Listen from the next place</dd>
-    <dt><kbd>T</kbd>, <kbd>F</kbd></dt><dd>Take-off, fly-by</dd>
+    <dt><kbd>T</kbd>, <kbd>F</kbd></dt><dd>Takeoff, fly-by</dd>
     <dt><kbd>R</kbd>, <kbd>B</kbd></dt><dd>Reverse thrust, brake</dd>
-    <dt><kbd>P</kbd></dt><dd>Primer of the Spitfire</dd>
+    <dt><kbd>P</kbd></dt><dd>Primer (piston engines)</dd>
     <dt><kbd>C</kbd></dt><dd>All aircraft</dd>
     <dt><kbd>M</kbd></dt><dd>Mute</dd>
   </dl>
-  <p class="small">Drag the engine to turn it, scroll to come closer, double click to go back.</p>
+  <p class="small">Drag the engine to turn it, scroll to zoom in, double-click to reset the view.</p>
 </dialog>
 
 <script type="text/plain" id="dsp">/*DSP*/</script>

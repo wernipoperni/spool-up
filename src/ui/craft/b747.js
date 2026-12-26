@@ -5,49 +5,49 @@
   const Y = [21.2, 11.9, -11.9, -21.2], X = [1.0, 9.5, 9.5, 1.0]; // engines 1 to 4, like AT in the sound code
   const thief = s => s.bleed && !all(s, e => e.running) && some(s, e => e.starter); // packs left on during the start
   // After a shutdown the packs are still on. The start works all the same, only slowly, so every waiting line says what is wrong.
-  const mind = list => list.map((q, k) => { const w = k ? 'busy' : 'ask', old = q[w]; q[w] = s => s.bleed && !all(s, e => e.running) ? k ? 'Switch Packs off. They take the air the starter needs, so it turns far too slowly.' : 'Switch Packs off first, they take the air the starter needs. Then press Start.' : typeof old === 'function' ? old(s) : old; return q; });
+  const mind = list => list.map((q, k) => { const w = k ? 'busy' : 'ask', old = q[w]; q[w] = s => s.bleed && !all(s, e => e.running) ? k ? 'Switch Packs off. They take the air the starter needs, so it turns far too slowly.' : 'Switch Packs off first: they take the air the starter needs. Then press Start.' : typeof old === 'function' ? old(s) : old; return q; });
 
   Planes.b747 = {
-    name: 'Boeing 747-400', engine: '4 x General Electric CF6-80C2', fact: 'At take-off each engine swallows about 800 kg of air every second, the weight of a small car.',
+    name: 'Boeing 747-400', engine: '4 x General Electric CF6-80C2', fact: 'At takeoff each engine swallows about 800 kg of air every second, the weight of a small car.',
     count: 4, sides: ['left outer', 'left inner', 'right inner', 'right outer'], pick: 3, auto: 'Start all four', view: 'front', quit: ['bleed'], warmSet: { apu: 1, bleed: 1, fuel1: 1, fuel2: 1, fuel3: 1, fuel4: 1 },
     views: [['front', 'In front', [35, 0]], ['beside', 'Beside engine 1', [3, -34]], ['behind', 'Behind', [-52, -29]], ['cabin', 'Upper deck', [14, -1.3]], ['cockpit', 'Cockpit', [25.5, 0]]],
     groups: [
       { title: 'Aircraft', items: [{ c: 'apu', kind: 'toggle', label: 'APU', tip: 'Small turbine in the tail. Makes electricity and starting air.' }, { c: 'bleed', kind: 'toggle', label: 'Packs', tip: 'Air conditioning. Off while engines start, it lives on the same compressed air.' }] },
       ...[1, 2, 3, 4].map(k => ({ title: 'Engine ' + k, items: [{ c: 'starter' + k, kind: 'push', label: 'Start', hold: 1 }, { c: 'fuel' + k, kind: 'guard', label: 'Fuel', tip: 'Fuel control switch: up is run, down is cut-off.' }] })),
     ],
-    levers: [...[1, 2, 3, 4].map(k => ({ c: 'throttle' + k, label: '' + k, main: 1 })), { c: 'flaps', label: 'Flaps', stops: [0, 0.12, 0.27, 0.42, 0.65, 0.82, 1], down: 1, marks: [[0, 'Up'], [1, '30']] }], marks: [[0, 'Idle'], [1, 'Take-off']],
+    levers: [...[1, 2, 3, 4].map(k => ({ c: 'throttle' + k, label: '' + k, main: 1 })), { c: 'flaps', label: 'Flaps', stops: [0, 0.12, 0.27, 0.42, 0.65, 0.82, 1], down: 1, marks: [[0, 'Up'], [1, '30']] }], marks: [[0, 'Idle'], [1, 'Takeoff']],
     side: [{ c: 'reverse', kind: 'toggle', label: 'Reverse', tip: 'Only from idle. Then push the levers for reverse thrust.' }, { c: 'brake', kind: 'toggle', label: 'Brake', on: 1 }],
     steps: [
       ...power('APU', 'Switch on the APU, the small turbine in the tail. It makes the air for the starters.', [
-        ['Leg den Schalter *APU* um.', 'Die APU ist eine kleine Turbine ganz hinten im Heck. Sie macht Strom und vor allem Druckluft. Mit der Luft werden gleich die großen Triebwerke angedreht, so wie du einen Kreisel mit einem Strohhalm anpusten kannst.'],
-        ['Nichts drücken, nur zuhören.', 'Sie muss erst selbst in Fahrt kommen, wie ein Staubsauger nach dem Einschalten, nur viel langsamer. Von der Nase bis zu ihr sind es 70 Meter. Näher dran bist du hinten:| links| auf *Behind* klicken.']]),
+        ['Flip the *APU* switch.', 'The APU is a small turbine at the very back of the tail. It makes electricity and, above all, compressed air. In a moment that air turns the big engines, the way you can spin a pinwheel by blowing through a straw.'],
+        ['Press nothing, just listen.', 'It has to get up to speed itself first, like a vacuum cleaner after you switch it on, only much more slowly. From the nose to the APU it’s 70 meters. You’re closer at the back:| on the left| click *Behind*.']]),
       ...mind(spin([4], 15, 62, 'Engine 4', 'Compressed air turns the core.', [
-        ['*Packs* muss noch aus sein. Dann drück *Start* bei Engine 4.', 'Packs ist die Klimaanlage, sie würde dem Anlasser die Luft wegnehmen. Zuerst ist das Triebwerk ganz rechts außen dran, weil an ihm die Pumpe für die Bremsen hängt. Druckluft rauscht hinein und dreht es an, brennen tut noch nichts.'],
-        ['Warte auf 15 %, dann *Fuel* bei Engine 4 nach oben.', 'Das ist der Kerosinhahn. Die Prozentzahl (N2) sagt, wie schnell sich der Kern innen dreht. Kommt das Kerosin, bevor genug Luft durchströmt, gibt es hinten eine Stichflamme. Hier geht nichts kaputt, drück ruhig mal absichtlich zu früh.'],
-        ['Nichts drücken, es läuft allein hoch.', 'Es brennt. Die heiße Luft dreht die Schaufeln jetzt selbst. Bis etwa 48 % schiebt der Anlasser noch mit, wie eine Hand am Fahrradsattel, dann lässt er los. Idle heißt Leerlauf.']], 41)),
+        ['*Packs* must still be off. Then press *Start* for engine 4.', 'Packs means the air conditioning, and that would take the air away from the starter. The engine on the far right goes first, because it drives the pump for the brakes. Compressed air rushes in and turns it, but nothing burns yet.'],
+        ['Wait for 15%, then flip *Fuel* up for engine 4.', 'This is the fuel tap. The percentage (N2) tells you how fast the core turns inside. If the fuel arrives before enough air flows through, there’s a burst of flame at the back. Nothing breaks here, so go ahead and press it too early on purpose.'],
+        ['Press nothing, it speeds up by itself.', 'It burns. Now the hot air turns the blades itself. Up to about 48% the starter still helps, like a hand on the saddle when you learn to ride a bike, then it lets go. Idle means it just ticks over.']], 41)),
       ...mind(spin([3], 15, 62, 'Engine 3', 'Compressed air turns the core.', [
-        ['Drück *Start* bei Engine 3.', 'Das innere auf der rechten Seite, auch wieder allein. Die Luft der kleinen Turbine soll immer nur für eins reichen müssen.'],
-        ['Warte auf 15 %, dann *Fuel* bei Engine 3 nach oben.', 'Die Reihenfolge ist immer gleich: Luft, Kerosin, Funke.'],
-        ['Nichts drücken, nur hinhören.', 'Das Pfeifen klettert hoch, bis beide fast den gleichen Ton haben. Aber nur fast, darum schwillt es langsam an und ab, wie bei zwei Gitarrensaiten, die nicht ganz gleich gestimmt sind.']], 41)),
-      ...mind(spin([2, 1], 15, 62, 'Engines 2 and 1', 'Two at once, now there is air enough.', [
-        ['Drück *Start* bei Engine 2 und bei Engine 1.', 'Die linke Seite startet im Doppelpack. Die beiden rechten laufen schon und geben von ihrer Druckluft etwas ab, da reicht es für zwei auf einmal.'],
-        ['Warte auf 15 %, dann *Fuel* bei 2 und 1 nach oben.', 'Zwei Hähne, eine Regel: Erst muss genug Luft durchströmen, dann darf Kerosin hinein.'],
-        ['Nichts drücken, sie laufen allein hoch.', 'Gleich singen alle vier, jedes einen Hauch anders, wie ein Chor. An diesem langsamen Schweben erkennst du einen Jumbo mit geschlossenen Augen.']], 41)),
-      { do: 'Packs on', de: ['Leg den Schalter *Packs* um.', 'Jetzt darf die Klimaanlage an. Sie lebt auch von Druckluft und hätte sie den Anlassern weggenommen, wie wenn du duschst und in der Küche jemand den Hahn aufdreht. In der 777 passt ein Computer darauf auf, im Jumbo müssen die Piloten selbst daran denken.'], c: ['bleed'], done: (s, u) => !!u.bleed && all(s, e => e.running), ask: 'All four run. Now the air conditioning may have its share: packs on.' },
+        ['Press *Start* for engine 3.', 'The inner one on the right, alone again. The air from the small turbine is only enough for one at a time.'],
+        ['Wait for 15%, then flip *Fuel* up for engine 3.', 'The order is always the same: air, fuel, spark.'],
+        ['Press nothing, just listen closely.', 'The whistle climbs until both have almost the same tone. But only almost, so it slowly swells and fades, like two guitar strings that aren’t tuned quite the same.']], 41)),
+      ...mind(spin([2, 1], 15, 62, 'Engines 2 and 1', 'Two at once: now there’s enough air.', [
+        ['Press *Start* for engine 2 and engine 1.', 'The left side starts as a pair. The two on the right are already running and share some of their compressed air, so there’s enough for two at once.'],
+        ['Wait for 15%, then flip *Fuel* up for 2 and 1.', 'Two taps, one rule: enough air has to flow through first, only then may the fuel go in.'],
+        ['Press nothing, they speed up by themselves.', 'In a moment all four are singing, each a touch differently, like a choir. By this slow floating sound you can tell a jumbo with your eyes closed.']], 41)),
+      { do: 'Packs on', how: ['Flip the *Packs* switch.', 'Now the air conditioning may come on. It lives on compressed air too and would have taken it from the starters, like someone opening the kitchen tap while you’re in the shower. In the 777 a computer takes care of that, in the jumbo the pilots have to think of it themselves.'], c: ['bleed'], done: (s, u) => !!u.bleed && all(s, e => e.running), ask: 'All four run. Now the air conditioning may have its share: packs on.' },
     ],
     then: [
-      { do: 'All four levers up', de: ['Schieb die Hebel *1* bis *4*| rechts unten| nach oben. Die Pfeiltaste nach oben geht auch.', 'Das ist das Gas. Bleib mal auf halbem Weg stehen: So heult ein Jumbo beim Landeanflug. Ab etwa 82 % N1 sägt es dann richtig. Die Spitzen der Schaufeln sind jetzt schneller als der Schall, und jede knallt ein kleines bisschen anders.'], main: 1, done: s => s.engines[0].n1 > 95 },
-      { do: 'Take-off or Fly-by', de: ['Drück *Take-off* oder *Fly-by*| links unten|.', 'Take-off: Du stehst neben der Startbahn, und fast 400 Tonnen rollen mit Vollgas an dir vorbei. Fly-by: Du stehst am Strand vor der Landebahn, und er kommt ganz tief über deinen Kopf herein.'], act: 1 },
-      { do: 'Shut down: levers back, fuel off', de: ['Hebel ganz nach unten, dann alle vier *Fuel* aus. Oder einfach *Shut down* drücken.', 'Ohne Kerosin geht das Feuer sofort aus. Die großen Schaufeln laufen noch lange nach, wie ein Karussell, das keiner mehr anschiebt.'], main: 1, c: fuels(4), end: 1 },
+      { do: 'All four levers up', how: ['Push levers *1* to *4*| at the bottom right| up. The up arrow key works too.', 'This is the throttle. Stop halfway for a moment: that’s how a jumbo howls on its way in to land. From about 82% N1 it really starts to saw. Now the tips of the blades are faster than sound, and each one cracks a tiny bit differently.'], main: 1, done: s => s.engines[0].n1 > 95 },
+      { do: 'Takeoff or Fly-by', how: ['Press *Takeoff* or *Fly-by*| at the bottom left|.', 'Takeoff: you stand beside the runway, and almost 400 tonnes roll past you at full power. Fly-by: you stand on the beach in front of the runway, and it comes in very low over your head.'], act: 1 },
+      { do: 'Shut down: levers back, fuel off', how: ['Levers all the way down, then all four *Fuel* off. Or simply press *Shut down*.', 'Without fuel the fire goes out at once. The big blades run on for a long time, like a merry-go-round nobody pushes any more.'], main: 1, c: fuels(4), end: 1 },
     ],
     idle: 'All four idle, almost in tune. Push the levers with the mouse or the arrow keys.',
     hear: s => thief(s) ? 'The packs take the air the starter needs. It turns far too slowly. Switch the packs off.'
       : some(s, e => e.fuel && !e.lit && e.n2 < 1) ? 'The fuel switch is on, but nothing turns yet. Fuel without air only makes a big flame later.'
-      : s.view === 'cabin' && some(s, e => e.n1 > 86) ? 'Up here you sit ahead of the inlets. The saw of the fans comes through the wall, the jets stay behind you.'
+      : s.view === 'cabin' && some(s, e => e.n1 > 86) ? 'Up here you sit ahead of the inlets. The buzz of the fans comes through the wall, the jets stay behind you.'
       : s.fly !== null ? 'Four fans howl at part power, the pitch drops as they pass. Gear and flaps add a deep rush of air.'
       : all(s, e => e.running && e.n1 < 30) ? 'Four fans whistle almost the same note. The slow swelling is the beat between them.'
       : jetHear(s, { buzz: 83, apu: 'The APU in the tail, a small jet engine. It makes electricity and the compressed air for the start.', starter: 'Compressed air drives a small turbine on the gearbox, and that one turns the heavy core.', tip: n => rush(n / 100 * 3280 / 60 * Math.PI * 2.36, n / 110) }),
-    dials: [['N1', 'n1', 125, ' %', 117.5], ['N2', 'n2', 123, ' %'], ['EGT', 'egt', 1030, ' °C']],
+    dials: [['N1', 'n1', 125, '%', 117.5], ['N2', 'n2', 123, '%'], ['EGT', 'egt', 1030, ' °C']],
     body: [[32, 0], [31.6, 0.8], [30.4, 1.6], [28.4, 2.4], [25.4, 3.0], [22, 3.25], [15, 3.3], [12.6, 3.5], [-11.6, 31.4], [-13.4, 32.3], [-16.6, 32.6], [-16.0, 31.3], [-5.2, 12.4], [-2.6, 3.3], [-19, 3.2], [-26, 2.6], [-28.6, 2.2], [-36.6, 10.6], [-38.6, 11.1], [-39.3, 10.9], [-36.0, 1.2], [-37.8, 0.5], [-38, 0]],
     pods: Y.map((y, k) => ({ x: X[k], y: -y, w: 2.9, l: 6.9 })), box: [40, -61, 37.5], tail: [-37.5, 0],
     pass: [270, 34, 250, 650], // fly-by: km/h, metres, slowest, fastest

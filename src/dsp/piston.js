@@ -30,11 +30,15 @@
     pop: 1, rough: 1,                                         // flames in the pipes on a closed throttle, 0 = none; unevenness
     prop: { blades: 4, diameter: 3.28, ratio: 0.477, coarse: 2.6, rate: 0.55, pitch: 0 },
     gears: [[21, 0.010, 0.1, 1], [42, 0.005, 0.1, 1], [34, 0.006, 0.12, 0]], metal: [1240, 2150, 3380, 4870, 6900], // [teeth per crank turn, strength, haze, louder under load]; ring of the block in Hz
-    starter: { speed: 13, hz: w => 330 + w * 34, tones: [[1, 0.030, 0.08], [2.51, 0.018, 0.1]] },
+    starter: { speed: 13, tones: null },                      // tones null = electric motor, see MOTOR; otherwise hz(w, engine) and [tones per hz, strength, haze]
     wind: { whistles: [[1180, 0.014, 0.35], [1530, 0.008, 0.4]] }, // Hz and strength at 150 m/s; null = another engine of this aircraft does it
     treble: [6500, 9500], deep: [170, 0.7], crack: [0.4, 4.2], // softness of the mouths, extra bass below Hz, steepness of the pulses at idle and full power
     level: { exhaust: 1, hiss: 1, valves: 1, gears: 1, blower: 1, starter: 1, prop: 1, swish: 1, wind: 1 },
   };
+  // The electric starter of a Merlin, measured on the recording of a Merlin 66/266 at the Temora Aviation Museum (Wikimedia Commons, RR_Merlin_66-266.ogg):
+  // a calm hum at 610 Hz that hardly cares about the single compressions, about as strong as everything else of the motor together and some 20 dB
+  // below the barking engine. When the engine catches, it sinks to 575 Hz and is gone; it never climbs with the engine.
+  const MOTOR = { level: 0.0046, hz: 610, sink: 0.06, pulse: 3, haze: 0.22, lines: [[1, 1], [0.5, 0.17], [1.5, 0.2], [2, 0.32], [2.5, 0.22]], colour: [-15, -15, -19, -13, -14, -18, -26] }; // lines: times hz, strength; colour: noise in dB per octave from 140 Hz
   const settings = o => {
     const p = Object.assign({}, USUAL, o); for (const k of ['pipe', 'blower', 'prop', 'starter', 'wind', 'level']) p[k] = o[k] === null ? null : Object.assign({}, USUAL[k], o[k]);
     const n = p.order.length, one = swept(p.bore, p.stroke), pace = p.pace = p.rated / 3000, flow = p.flow = one / MERLIN * pace, size = p.size = n * one / (12 * MERLIN); // all three are 1 for a Merlin
@@ -111,7 +115,7 @@
       this.hiss = new Float64Array(S); this.hs = new Float64Array(S); this.nf = per(() => new SVF().set(sr, 1500, 0.6)); this.dc = per(() => 0);
       // metal: every valve that closes knocks on the engine block
       this.metal = o.metal.map((f, i) => new SVF().set(sr, f, Math.max(4, 14 - i * 1.6))); this.knock = 0; this.vt = 0;
-      this.gear = tones(o.gears); this.blower = tones(o.blower.tones); this.motor = tones(o.starter.tones); this.prop = new Propeller(sr, rng, o.prop);
+      this.gear = tones(o.gears); this.blower = tones(o.blower.tones); this.motor = o.starter.tones ? tones(o.starter.tones) : null; this.prop = new Propeller(sr, rng, o.prop);
       if (o.wind) { this.air = new NoiseBank(sr, rng, 60, 9000, 1, 1.0); this.whistle = tones(o.wind.whistles); }
       this.cur = { rpm: 0, flame: 0 }; this.rpmS = 0; this.trail = 0; this.popRate = 0; this.speed = 0;
     }
@@ -245,7 +249,16 @@
       o.gears.forEach(([teeth, g, haze, more], k) => this.gear[k].add(mech, cr * teeth, g * lvl * (more ? 0.4 + load * 0.5 : 1) * lv.gears, haze));
       const blow = cr * o.blower.ratio, bl = Math.pow(clamp(rpm / o.rated, 0, 1.1), 3) * 0.02 * lv.blower;
       o.blower.tones.forEach(([per, g, haze], k) => this.blower[k].add(mech, blow * per, bl * g, haze));
-      if (start || this.mot > 0.002) { this.mot += ((start ? 1 : 0) - this.mot) * 0.03; const f = o.starter.hz(w, this); o.starter.tones.forEach(([per, g, haze], k) => this.motor[k].add(mech, f * per, g * this.mot * lv.starter, haze)); }
+      if (start || this.mot > 0.002) {
+        this.mot += ((start ? (this.motor ? 1 : 1 - smooth(380, 620, w * 60 / TAU)) : 0) - this.mot) * 0.03; // the electric one lets go as soon as the engine runs by itself
+        if (this.motor && !this.motor.length) { /* the aircraft makes the sound itself */ } else if (this.motor) { const f = o.starter.hz(w, this); o.starter.tones.forEach(([per, g, haze], k) => this.motor[k].add(mech, f * per, g * this.mot * lv.starter, haze)); }
+        else {
+          if (!this.whirr) { const own = new Rng(4711); this.whirr = new NoiseBank(sr, own, 140, 9000, 2, 1.3); this.hum = MOTOR.lines.map(() => new Tone(sr, own)); this.drift = new Wander(own, sr, 0.4); }
+          const squeeze = 0.5 - 0.5 * Math.cos(this.th * o.order.length * TAU), g = MOTOR.level * this.mot * lv.starter * Math.pow(10, MOTOR.pulse * (squeeze - 0.5) / 20), hz = MOTOR.hz * (1 + 0.006 * this.drift.step()) * (1 - MOTOR.sink * smooth(150, 520, w * 60 / TAU));
+          this.whirr.shape(f => { const x = clamp(Math.log2(f / 140), 0, 5.999), k = x | 0, c = MOTOR.colour; return g * Math.pow(10, (c[k] + (c[k + 1] - c[k]) * (x - k)) / 20); }); this.whirr.add(mech, 1, len);
+          MOTOR.lines.forEach(([m, s], k) => this.hum[k].add(mech, hz * m, s * g, MOTOR.haze));
+        }
+      }
 
       this.prop.render(len, em[sides].buf, rpm / 60 * o.prop.ratio, this.speed, clamp(0.3 + this.map * 0.45, 0, 1.3), lv.prop, lv.swish); if (o.wind) this.airflow(len, em[sides + 2].buf);
       this.cur.rpm = rpm; this.cur.flame += (flame / len - this.cur.flame) * 0.2;
