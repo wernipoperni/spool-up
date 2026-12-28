@@ -27,7 +27,7 @@
     jet: { speed: 700, peak: [132, 100], hump: [0.62, 0.78], peak2: 400, finePeak: 1250, shift: [0.33, 0.33] },
     // the long jet pipe, closed by the turbine and open at the back, hums along with the young flame
     howl: { from: 0.15, to: 0.62, pitch: [[0.15, 71], [0.35, 76], [0.62, 84]], over: [1, 0.16, 0.50, 0.10, 0.28, 0.06] },
-    lv: { fan: 0.036, buzz: 0.060, booster: 0, core: 0.011, shaft: 0.007, inlet: 0.036, starter: 0.030, growl: 0.040, fine: 0.040, jet: 0.100, turbine: 0.012, light: 0.135, abBang: 0, howl: 0.014 },
+    lv: { fan: 0.036, buzz: 0.060, booster: 0, core: 0.011, shaft: 0.007, inlet: 0.024, starter: 0.030, growl: 0.040, fine: 0.040, jet: 0.100, turbine: 0.012, light: 0.135, abBang: 0, howl: 0.014 },
   };
   const COLD = { motor: 0.25, motorTau: 5.0, cutout: 0.40, minFuel: 0.17, lightDelay: 1.3 }, RAPID = { motor: 0.85, motorTau: 3.4, cutout: 0.47, minFuel: 0.10, lightDelay: 0.55 };
   const PITCH = [300, 310, 305, 314]; // of the howl, one line for every duct; that there is one for each is a guess, two or three at a time stand out
@@ -64,7 +64,7 @@
     for (const y of Y) jets.push({ pos: [-16, y * 1.15, 2.1], size: 6.5, lfe: 0.42, wet: 0.28, big: wayOut.big, fine: wayOut.fine, split: wayOut.split, inside: pit(0.36, 240, y > 0 ? 2.9 : -2.9, 0.8, 0.5) });
     const hose = E({ name: 'Palouste', pos: [-1, 10.5, 1.1], size: 1.4, lfe: 0.05, wet: 0.2, dir: () => 1, inside: pit(0.13, 900, 2.4, 0.4, 0.05) });
     const gear = E({ name: 'wheels', pos: [-1, 0, 0.6], size: 8, lfe: 0.34, wet: 0.12, dir: () => 1, inside: pit(0.9, 900, Math.PI, 0.7, 0.4) });
-    const air = E({ name: 'airframe', pos: [0, 0, 3], size: 22, lfe: 0.14, wet: 0.1, dir: () => 1, inside: pit(1.3, 3000, 0, 1, 0.12) });
+    const air = E({ name: 'airframe', pos: [0, 0, 3], size: 22, lfe: 0.14, wet: 0.1, dir: () => 0.3, inside: pit(1.3, 3000, 0, 1, 0.12) });
     const pod = E({ name: 'cockpit', outside: false, inside: pit(1, 9000, 0, 0.9, 0.04) });
     const ground = E({ name: 'ground shake', pos: [-17, 0, 1], size: 18, lfe: 0.60, wet: 0, dir: x => 0.7 - 0.3 * x, inside: pit(0.4, 200, Math.PI, 1, 0.6) });
     em.push(...inlets, ...moan, ...nozzles, ...bay, hose, gear, air, pod, ground);
@@ -76,7 +76,7 @@
     // The ducts are long and their walls turbulent. That shakes every tone on the way out, so none leaves as a pure line: delay by 0.08 ms, strength by 0.35.
     const loose = new Rng(73), shaky = (hz, rms) => { const a = new OnePole().set(sr, hz), b = new OnePole().set(sr, hz), g = rms / (0.577 * Math.sqrt(a.a / 4)); return () => b.run(a.run(loose.next() * g)); };
     const raw = new Float32Array(128), duct = two(() => new Line(10)), late = two(() => shaky(60, 0.00008 * sr)), strong = two(() => shaky(70, 0.35));
-    const quick = [0, 0, 0, 0], fire = [0, 0]; let brake = 0, count = 0, live = 0, road = 0, was = '', sings = 0; // quick: seconds since the rapid start of this engine, 0 = none
+    const dull = two(() => [new OnePole().set(sr, 600), new OnePole().set(sr, 600)]), quick = [0, 0, 0, 0], fire = [0, 0]; let brake = 0, count = 0, live = 0, road = 0, was = '', sings = 0; // quick: seconds since the rapid start of this engine, 0 = none
     // How well the ducts are fed for the howl, by N1. In flight only while it is slow: later the air comes in by itself.
     const pull = (e, i, s) => { const x = e.n1 + [0, 0.005, -0.006, 0.003][i]; return smooth(0.862, 0.905, x) * (1 - smooth(0.940, 0.982, x)) * (e.running ? 1 : 0) * (1 - smooth(125, 190, s.fly ? s.fly.f.speed : s.speed)); };
 
@@ -108,7 +108,8 @@
       step(dt, s) {
         eng.forEach((e, i) => {
           e.lever = Math.min(e.set || 0, s.view === 'runway' && s.motion !== 'air' ? 0.87 : 1); // it howls all the way down the runway; full power comes after lift-off
-          if (quick[i]) { // air at 200 times the normal pressure and a burner in the starter: a kick instead of a push
+          if (quick[i]) { e.opened = 1; // here the fuel cock is open before the start, that is the right order
+            // air at 200 times the normal pressure and a burner in the starter: a kick instead of a push
             if (quick[i] < 0.01) kick[i >> 1].hit(0.09, 210, 0.6, 0.006, 0.16, 0.8); const t = quick[i]; quick[i] += dt; if (t < 0.28 && quick[i] >= 0.28) torch[i >> 1].hit(0.10, 95, 0.7, 0.03, 0.26, 0.7);
             if (e.lit) e.n1 += Math.max(0, lerp(OLYMPUS.map, e.n2) - e.n1) * dt * 0.8; // hot gas at full blast drags the outer shaft along
             if ((e.running && e.n1 > 0.235) || quick[i] > 9 || (quick[i] > 1 && !e.starter && !e.lit)) quick[i] = 0;
@@ -134,14 +135,15 @@
             // small turbine of the starter: a whistle on the cart's air, a scream on the burner
             const f = e.n2 * e.o.rpm2 / 60 * 5.6; scream[i].add(G, f * 11, quick[i] ? 0.014 * e.air * clamp(e.n2 * 5, 0.1, 1) : 0.010 * e.air * clamp(0.3 + 2 * e.n2, 0, 1), quick[i] ? 0.55 : 0.35, len);
           }
-          duct[q].push(raw, len); const m = 1 + 0.09 * fed[q].step() * loud; for (let j = 0; j < len; j++) I[j] += duct[q].read(j, 64 + clamp(late[q](), -60, 60)) * m * (1 + clamp(strong[q](), -0.9, 1.5));
+          const far = s.fly ? 1 - smooth(0.66, 0.86, Math.max(eng[q * 2].n1, eng[q * 2 + 1].n1)) : 0; if (far > 0) { const [a, b] = dull[q]; for (let j = 0; j < len; j++) O[j] += far * (b.run(a.run(O[j])) - O[j]); } // cruising, the long pipes let only the deep part out, and no whine stands out of the intakes: measured in the recording of a quiet pass
+          duct[q].push(raw, len); const m = 1 + 0.09 * fed[q].step() * loud; for (let j = 0; j < len; j++) I[j] += duct[q].read(j, 64 + clamp(late[q](), -60, 60)) * m * (1 + clamp(strong[q](), -0.9, 1.5)) * (1 - 0.75 * far);
           kick[q].add(G, len); torch[q].add(G, len);
           const h = Math.max(eng[q * 2].heat, eng[q * 2 + 1].heat), y = Math.max(eng[q * 2].n1, eng[q * 2 + 1].n1), young = h * (1 - smooth(0.30, 0.75, y)), full = 0.05 * h * Math.pow(y, 2.6);
           if ((count & 7) === q * 3) { // a pipe closed at one end answers at 1, 3, 5, 7 times its lowest note; the hot gas lifts that to about 25 Hz
             pipe[q].shape(f => (0.042 * young + full) * (hill(f, 74, 22) + 0.8 * hill(f, 123, 26) + 0.6 * hill(f, 172, 30) + 0.4 * hill(f, 221, 34)));
             cloth[q].shape(f => 0.34 * sum * (0.08 + 0.92 * loud * loud) * hill(f, 1500, 0.26)); blast[q].shape(f => fire[q] * (0.032 * hill(f, 420, 0.30) + 0.022 * hill(f, 2600, 0.34)));
             const t = Math.max(200, eng[q * 2 + 1].n1 * 110 * 31); // at idle the first blades whisper their tone, with power the wide mouth rushes around 1 kHz
-            breath[q].shape(f => 0.010 * idle * (hill(f, t, 4) + 0.6 * hill(f, t * 1.39, 5)) + 0.030 * loud * hill(f, 1100, 0.55));
+            breath[q].shape(f => 0.010 * idle * (hill(f, t, 4) + 0.6 * hill(f, t * 1.39, 5)) + 0.020 * loud * hill(f, 1100, 0.55));
           }
           pipe[q].add(O, 1, len); breath[q].add(I, 1, len); cloth[q].add(O, clamp(1 + 0.5 * tear[q * 2][0].v * loud, 0.2, 2.6), len); blast[q].add(G, 1, len);
         }
@@ -150,7 +152,7 @@
         const speed = s.fly ? s.fly.f.speed : s.speed, v = speed / 95;
         if ((count++ & 7) === 6) {
           hiss.shape(f => (cart.want > 0.5 ? 0.0076 * cart.n * cart.n : 0) * hill(f, 2300, 0.35));
-          cool.shape(f => (0.0012 + 0.015 * live) * hill(f, 800, 0.14)); wind.shape(f => 0.026 * v * v * hill(f, 430, 0.12)); roll.shape(f => (s.motion === 'roll' ? 0.045 * clamp(v, 0, 1.2) : 0) * hill(f, 76, 0.25));
+          cool.shape(f => (0.0012 + 0.015 * live) * hill(f, 800, 0.14)); wind.shape(f => 0.026 * v * v * (s.fly ? hill(f, 300, 0.32) : hill(f, 430, 0.12))); roll.shape(f => (s.motion === 'roll' ? 0.045 * clamp(v, 0, 1.2) : 0) * hill(f, 76, 0.25));
         }
         hiss.add(hose.buf, 1, len); cool.add(pod.buf, 1, len); wind.add(air.buf, 1, len); roll.add(gear.buf, 1, len); joint.add(gear.buf, len); land.add(gear.buf, len); relay.add(pod.buf, len);
         // three phases with 200 volts at 400 hertz for everything on board

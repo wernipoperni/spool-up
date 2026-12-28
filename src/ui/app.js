@@ -10,7 +10,7 @@
 
   let out = null, id = null, P = null, s = null, ui = {}, picked = 0, auto = null, hold = null, view = null, refs = {}, unwatch = () => {}, trip = null, lastSay = '';
   let turn = 0, hot = false, home = null, ending = false, rest = 0, moved = 0; // newest connection, engines ran before it, place at the stand, being shut down, for how long everything stands still, when the flight buttons last changed
-  let volume = store.get('volume', 0.7), muted = false, sub = store.get('sub', 0), mode = store.get('mode', 'auto');
+  let volume = store.get('volume', 0.7), muted = false, sub = store.get('sub', 0), mode = store.get('mode', 'auto'), small = store.get('small', false);
   const loud = () => muted ? 0 : volume * volume, send = (...set) => out && out.send({ set }), click = kind => send(['click', kind]);
 
   // --- controls: one place that knows every position ---
@@ -63,6 +63,7 @@
       if (t !== lastSay) $('#say').textContent = tie(lastSay = t);
     }
     const h = PlaneKit.glides(s) || P.hear(s); if (h !== guide.h) { guide.h = h; $('#hear').textContent = tie(h); }
+    if (document.body.classList.contains('pulling')) { const [b, d] = $('#held').children; if (b.textContent !== $('#say').textContent) b.textContent = $('#say').textContent; if (d.textContent !== $('#hear').textContent) d.textContent = $('#hear').textContent; } // on a phone the text is out of sight while a finger holds the lever
   }
 
   // --- checklist: ticks itself off; a click on a line shows the switch it means ---
@@ -162,7 +163,7 @@
     if (L.main && P.gate) { const g = el('div', 'gate'); g.style.setProperty('--at', P.gate); t.append(g); }
     const R = refs[L.c] = Object.assign({}, L, { el: w, set: v => { w.style.setProperty('--v', L.down ? 1 - v : v); k.setAttribute('aria-valuenow', Math.round(v * 100)); w.classList.toggle('ab', !!(L.main && P.gate && v > P.gate + 0.02)); } });
     let grab = null; const at = e => { const r = t.getBoundingClientRect(), y = clamp(1 - (e.clientY - r.top - 14) / (r.height - 28), 0, 1); return L.down ? 1 - y : y; };
-    t.addEventListener('pointerdown', e => { e.preventDefault(); k.focus({ preventScroll: true }); hold = null; t.setPointerCapture(e.pointerId); const v = at(e); grab = Math.abs(v - ui[L.c]) < 0.12 ? ui[L.c] - v : 0; lever(L.c, v + grab, e.shiftKey ? 'one' : 'user'); if (L.main && /\d/.test(L.c)) pick(+L.c.slice(-1) - 1); });
+    t.addEventListener('pointerdown', e => { e.preventDefault(); k.focus({ preventScroll: true }); hold = null; t.setPointerCapture(e.pointerId); document.body.classList.add('pulling'); for (const n of ['pointerup', 'pointercancel']) t.addEventListener(n, () => document.body.classList.remove('pulling'), { once: true }); const v = at(e); grab = Math.abs(v - ui[L.c]) < 0.12 ? ui[L.c] - v : 0; lever(L.c, v + grab, e.shiftKey ? 'one' : 'user'); if (L.main && /\d/.test(L.c)) pick(+L.c.slice(-1) - 1); });
     t.addEventListener('pointermove', e => { if (grab === null) return; let v = at(e) + grab; if (L.main && P.gate && Math.abs(v - P.gate) < 0.022) v = P.gate; lever(L.c, v, e.shiftKey ? 'one' : 'user'); }); for (const n of ['pointerup', 'pointercancel']) t.addEventListener(n, () => { grab = null; });
     k.addEventListener('keydown', e => { const d = { ArrowUp: 0.04, ArrowRight: 0.04, ArrowDown: -0.04, ArrowLeft: -0.04, PageUp: 0.2, PageDown: -0.2 }[e.key]; if (d === undefined && e.key !== 'Home' && e.key !== 'End') return; e.preventDefault(); e.stopPropagation(); let v = e.key === 'Home' ? 0 : e.key === 'End' ? 1 : ui[L.c] + (L.down ? -d : d) * (L.stops ? 6 : 1); lever(L.c, v, e.shiftKey ? 'one' : 'user'); });
     ui[L.c] = L.at || 0; R.set(ui[L.c]); return w;
@@ -185,7 +186,7 @@
 
   // --- sound ---
   const heard = m => { if (m.state && m.id === id && P) { const dt = s ? clamp(m.state.t - s.t, 0, 0.2) : 0; s = m.state; tick(dt); } else if (m.trouble) note('The sound stumbled and was restarted.'); else if (m.dead) { $('#route').textContent = 'The sound stopped. Press "Reconnect".'; $('#nosound').hidden = false; $('#nosound').textContent = 'The sound stopped. Open "Sound" and press "Reconnect".'; } };
-  const levels = () => send(['volume', loud()], ['sub', out && out.mode === '5.1' ? Math.pow(10, sub / 20) : 1]);
+  const levels = () => send(['volume', loud()], ['sub', out && out.mode === '5.1' ? Math.pow(10, sub / 20) : 1], ['small', small ? 1 : 0]);
   async function connect() {
     // opening can take a while; if it was asked for again meanwhile, only the newest one counts
     const me = ++turn; if (out) { unwatch(); out.close(); out = null; } s = null; $('#route').textContent = $('#say').textContent = 'Waking up the speakers.'; let o, why = '';
@@ -204,7 +205,7 @@
   const other = () => { const real = out && out.ctx && Output.meant(mode, out.max); if (real && real !== '5.1' && out.mode !== '5.1') { out.mode = real; send(['format', real]); about(); } else reconnect(); };
   const about = () => {
     const real = { '5.1': '5.1 surround', stereo: 'Stereo', headphones: 'Headphones', silent: 'Silent' }[out.mode]; $('#mode').textContent = real; $('#route').textContent = out.ctx ? `Playing ${real.toLowerCase()} at ${out.ctx.sampleRate / 1000} kHz. Your device offers ${out.max} channels.` + (out.max < 6 ? ' For 5.1, Windows has to know your speakers as 5.1.' : '') : 'No sound device in use.'; $('#route').title = out.kind;
-    document.querySelectorAll('[name=out]').forEach(r => { r.checked = r.value === mode; }); $('#subrow').hidden = out.mode !== '5.1'; $('#speakers').classList.toggle('two', out.mode !== '5.1');
+    document.querySelectorAll('[name=out]').forEach(r => { r.checked = r.value === mode; }); $('#subrow').hidden = out.mode !== '5.1'; $('#smallrow').hidden = out.mode !== 'stereo'; $('#speakers').classList.toggle('two', out.mode !== '5.1');
   };
 
   // --- hangar ---
@@ -249,7 +250,7 @@
     hangar(); const want = location.hash.split(/[^a-z0-9]+/).find(k => k && Object.hasOwn(Planes, k)); load(want ? want : store.get('plane', 'b1b') in Planes ? store.get('plane', 'b1b') : 'b1b');
     $('#power').addEventListener('click', begin); addEventListener('keydown', e => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ') && !$('#gate').classList.contains('gone')) { e.preventDefault(); begin(); } }); $('#auto').addEventListener('click', calm(() => auto ? stopAuto() : startAuto())); $('#skip').addEventListener('click', () => { click('button'); skip(); }); $('#takeoff').addEventListener('click', calm(() => { click('button'); fly('take'); })); $('#flyby').addEventListener('click', calm(() => { click('button'); fly('fly'); })); $('#return').addEventListener('click', calm(() => { click('button'); land(); })); $('#fold').addEventListener('click', () => { openList(!listOpen); store.set('list', listOpen); });
     for (const d of dialogs) { document.querySelectorAll(`[data-open=${d}]`).forEach(b => b.addEventListener('click', calm(() => open(d)))); $('#' + d).addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(); if (e.target === e.currentTarget && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) close(); }); } document.querySelectorAll('.shut').forEach(b => b.addEventListener('click', close));
-    $('#volume').value = volume; $('#volume').addEventListener('input', e => { volume = +e.target.value; muted = false; store.set('volume', volume); mute(); }); $('#mute').addEventListener('click', () => { muted = !muted; mute(); }); $('#sub').value = sub; const db = () => { $('#subdb').textContent = (sub > 0 ? '+' : '') + sub + ' dB'; }; db(); $('#sub').addEventListener('input', e => { sub = +e.target.value; store.set('sub', sub); db(); levels(); });
+    $('#volume').value = volume; $('#volume').addEventListener('input', e => { volume = +e.target.value; muted = false; store.set('volume', volume); mute(); }); $('#mute').addEventListener('click', () => { muted = !muted; mute(); }); $('#sub').value = sub; const db = () => { $('#subdb').textContent = (sub > 0 ? '+' : '') + sub + ' dB'; }; db(); $('#small').checked = small; $('#small').addEventListener('change', e => { small = e.target.checked; store.set('small', small); levels(); }); $('#sub').addEventListener('input', e => { sub = +e.target.value; store.set('sub', sub); db(); levels(); });
     document.querySelectorAll('[name=out]').forEach(r => r.addEventListener('change', () => { mode = r.value; store.set('mode', mode); other(); })); $('#again').addEventListener('click', reconnect);
     $('#test').addEventListener('click', async e => { if (!out || !out.ctx) return; const b = e.currentTarget; b.disabled = true; send(['volume', 0]); const name = { L: 'Front left', C: 'Centre', R: 'Front right', SR: 'Rear right', SL: 'Rear left', LFE: 'Subwoofer' }; try { await Output.speakerTest(out, n => { b.textContent = n ? name[n] : 'Test speakers'; document.querySelectorAll('#speakers i').forEach(i => i.classList.toggle('now', i.dataset.n === n)); }); } finally { b.disabled = false; levels(); } });
     // after a mouse click the keys belong to the engines again

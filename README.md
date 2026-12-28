@@ -14,7 +14,7 @@ There is not a single sound recording in here. Your browser works out every soun
 - Push the levers, light the afterburner, sweep the wings, drop the nose, fire a starter cartridge, hover on a lift fan, count down a Space Shuttle or a Saturn V.
 - Listen from different places: in front, beside, behind, in the cockpit.
 - Stand beside the runway at takeoff, or let it fly over your head at a speed and height of your choice.
-- Plays in 5.1 surround where the browser offers six channels, otherwise in stereo.
+- Plays in 5.1 surround where the browser offers six channels, otherwise in stereo, with a switch for small speakers.
 
 | | |
 |---|---|

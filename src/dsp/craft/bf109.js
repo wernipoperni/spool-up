@@ -17,7 +17,7 @@
     exhaust: [112, 368], intake: [336, 598], stub: ORDER.split(' ').map(c => 0.255 + (parseInt(c) * 5 + (c.endsWith('B') ? 2 : 0)) % 6 * 0.014), // short and wide
     blower: { max: 1.55, shape: x => 1 + 0.55 * x * x, tones: [] }, // 1.42 ata behind the open throttle; its sound is made below
     prop: { blades: 3, diameter: 3.0, ratio: 0.594 }, light: [62, 250, 0.9], inertia: 9, leak: 0.0165,
-    pop: 0, rough: 1.15, treble: [5800, 8600], deep: [135, 1.15], crack: [0.9, 6.2], level: { exhaust: 1.12 }, metal: [940, 1660, 2580, 3700, 5300],
+    pop: 0, rough: 1.15, treble: [5800, 8600], deep: [135, 1.15], crack: [0.9, 6.2], torn: [3, 1000, 1900], level: { exhaust: 1.12 }, metal: [940, 1660, 2580, 3700, 5300],
     gears: [[35, 0.016, 0.1, 1], [70, 0.006, 0.12, 1], [27, 0.009, 0.12, 0]], starter: { tones: [] },
     wind: { whistles: [[960, 0.010, 0.4], [1390, 0.012, 0.35]] },
   };

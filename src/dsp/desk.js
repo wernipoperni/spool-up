@@ -5,7 +5,7 @@
   const { B, Sim } = F;
 
   class Desk {
-    constructor(sr, say) { this.sr = sr; this.say = say; this.keep = { volume: 0.7, sub: 1, format: '5.1' }; this.sim = null; this.next = null; this.fade = 0; this.count = 0; this.part = Array.from({ length: 6 }, () => new Float32Array(B)); }
+    constructor(sr, say) { this.sr = sr; this.say = say; this.keep = { volume: 0.7, sub: 1, format: '5.1', small: 0 }; this.sim = null; this.next = null; this.fade = 0; this.count = 0; this.part = Array.from({ length: 6 }, () => new Float32Array(B)); }
 
     // { plane, set: [[control, value], ...] }: `set` alone goes to the running aircraft
     message(m) {

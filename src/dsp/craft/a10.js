@@ -54,7 +54,7 @@
     }
 
     // The voice of the A-10. The blade tips run just about as fast as sound, every blade a hair different, and instead of one tone the whole shaft sings.
-    buzz(out, len, f1) { return super.buzz(out, len, f1, this.o.lv.shout * lerp([[0.36, 0], [0.46, 0.10], [0.56, 0.45], [0.66, 0.95], [0.74, 1], [0.86, 0.80], [1, 0.55]], this.n1) * (this.sim.fly ? 2.35 : 1) * Math.exp(0.10 * this.gust.v), 0.667); } // how far it stands out is measured in flight; standing still, with calmer air at the inlet, estimated
+    buzz(out, len, f1) { return super.buzz(out, len, f1, this.o.lv.shout * lerp([[0.36, 0], [0.46, 0.10], [0.56, 0.45], [0.66, 0.95], [0.74, 1], [0.86, 0.80], [1, 0.55]], this.n1) * (this.sim.fly ? 2.35 : 0.7) * Math.exp(0.10 * this.gust.v), 0.667); } // how far it stands out is measured in flight; standing still, with calmer air at the inlet, estimated
 
     render(len, inlet, nozzle) {
       const n1 = this.n1, n2 = this.n2, o = this.o, lv = o.lv, f1 = n1 * o.rpm1 / 60, f2 = n2 * o.rpm2 / 60, h = this.heat, full = smooth(0.35, 0.9, n1), young = this.lit && this.phase === 1; super.render(len, inlet, nozzle);
@@ -130,13 +130,13 @@
     const eng = [new Tf34(sim, { hum: HUM[0] }), new Tf34(sim, { hum: HUM[1], rpm1: 7462, rpm2: 17940, accel: 0.091 })], wayOut = roarOf(128), small = new Small(sim, rng), gun = new Gun(sr, rng), shells = new Shells(sr, rng), roll2 = new Echo(sr, rng), Y = [1.75, -1.75];
     const pit = (g, lp, az, spread, lfe) => ({ cockpit: { g, lp, az, spread, lfe, wet: 0.12 } }), em = [], jets = [], tear = eng.map(() => [new Wander(rng, sr, 0.05), new Wander(rng, sr, 0.7)]);
     eng.forEach((e, i) => {
-      const s = Math.sign(Y[i]);
-      em.push(E({ name: 'fan', pos: [-1.9, Y[i], 3.0], size: 1.6, lfe: 0.05, wet: 0.16, dir: drowned(x => 0.24 + 0.76 * smooth(-0.55, 0.55, x), e, 3), inside: pit(0.20, 1300, 2.7 * s, 0.5, 0.05) }),
+      const s = Math.sign(Y[i]), way = x => 0.24 + 0.76 * smooth(-0.55, 0.55, x), passing = drowned(way, e, 3), beside = drowned(way, e, 9), ahead = drowned(way, e, 4); // standing still, the rush of the intakes sinks further under the jets, most of all beside them: colour of a recording at 86 % (freesound.org 456267)
+      em.push(E({ name: 'fan', pos: [-1.9, Y[i], 3.0], size: 1.6, lfe: 0.05, wet: 0.16, dir: x => sim.fly ? passing(x) : mix(beside(x), ahead(x), smooth(0.3, 0.8, x)), inside: pit(0.20, 1300, 2.7 * s, 0.5, 0.05) }),
         E({ name: 'nozzle', pos: [-4.5, Y[i], 3.0], size: 1.4, lfe: 0.30, wet: 0.17, dir: x => 0.52 - 0.40 * x, inside: pit(0.24, 420, 2.9 * s, 0.6, 0.45) }));
       jets.push({ pos: [-9.5, Y[i] * 1.1, 3.0], size: 5, lfe: 0.38, wet: 0.24, big: wayOut.big, fine: wayOut.fine, now: new Float64Array(8), inside: pit(0.30, 300, 2.95 * s, 0.8, 0.5) });
     });
     const tail = E({ name: 'small turbine', pos: [-4.0, 0.2, 2.6], size: 1.3, lfe: 0.10, wet: 0.2, dir: () => 1, inside: pit(0.42, 1300, Math.PI, 0.4, 0.12) });
-    const muzzle = E({ name: 'gun', pos: [8.3, 0, 1.6], size: 2.5, lfe: 0.75, wet: 1.5, dir: x => 0.72 + 0.28 * x }), frame = E({ name: 'gun in the structure', outside: false, inside: pit(1, 340, 0, 0.75, 0.9) });
+    const muzzle = E({ name: 'gun', pos: [8.3, 0, 1.6], size: 2.5, lfe: 0.75, wet: 0.08, dir: x => 0.72 + 0.28 * x }), frame = E({ name: 'gun in the structure', outside: false, inside: pit(1, 340, 0, 0.75, 0.9) });
     const crack = E({ name: 'shells overhead', pos: [0, 0, 0], size: 26, lfe: 0.02, wet: 0.35 }), ground = [0, 1, 2].map(k => E({ name: 'hits', pos: [0, 0, 0], size: 9, lfe: 0.30, wet: 0.30 }));
     const wheels = E({ name: 'wheels', pos: [0, 0, 0.4], size: 6, lfe: 0.30, wet: 0.14, inside: pit(0.8, 900, Math.PI, 0.7, 0.35) }), air = E({ name: 'airframe', pos: [0, 0, 2], size: 12, lfe: 0.12, wet: 0.1, inside: pit(1.2, 3000, 0, 1, 0.12) }), pod = E({ name: 'cockpit', outside: false, inside: pit(1, 9000, 0, 0.9, 0.04) });
     const back = E({ name: 'echo', pos: [0, 0, 0], size: 420, lfe: 0.30, wet: 0.6 });

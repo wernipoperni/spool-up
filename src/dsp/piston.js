@@ -32,6 +32,7 @@
     gears: [[21, 0.010, 0.1, 1], [42, 0.005, 0.1, 1], [34, 0.006, 0.12, 0]], metal: [1240, 2150, 3380, 4870, 6900], // [teeth per crank turn, strength, haze, louder under load]; ring of the block in Hz
     starter: { speed: 13, tones: null },                      // tones null = electric motor, see MOTOR; otherwise hz(w, engine) and [tones per hz, strength, haze]
     wind: { whistles: [[1180, 0.014, 0.35], [1530, 0.008, 0.4]] }, // Hz and strength at 150 m/s; null = another engine of this aircraft does it
+    torn: null, // [strength at full load, middle in Hz, dull above Hz, loudness of the whole row at full load]: noise of the gas that tears as every puff leaves the pipe
     treble: [6500, 9500], deep: [170, 0.7], crack: [0.4, 4.2], // softness of the mouths, extra bass below Hz, steepness of the pulses at idle and full power
     level: { exhaust: 1, hiss: 1, valves: 1, gears: 1, blower: 1, starter: 1, prop: 1, swish: 1, wind: 1 },
   };
@@ -112,7 +113,7 @@
       this.base = Math.ceil(Math.max(...this.along.map(Math.abs))) + 15; this.dl = new Float64Array(mouths.length).fill(this.base);
       const S = this.sides = Math.max(...this.side) + 1, per = f => Array.from({ length: S }, f);
       this.steep = per(() => new Steepen(64)); this.rms = per(() => 0.05); this.late = per(() => new Float64Array(B + 2 * this.base + 4)); this.out = per(() => new Float32Array(B)); this.deep = per(() => new OnePole().set(sr, o.deep[0])); this.ax = per(() => 0); this.vol = per(() => 4); this.top = per(() => o.treble.map(f => new OnePole().set(sr, f)));
-      this.hiss = new Float64Array(S); this.hs = new Float64Array(S); this.nf = per(() => new SVF().set(sr, 1500, 0.6)); this.dc = per(() => 0);
+      this.hiss = new Float64Array(S); this.hs = new Float64Array(S); this.nf = per(() => new SVF().set(sr, 1500, 0.6)); this.dc = per(() => 0); if (o.torn) { this.tr = new Rng(815); this.torn = per(() => ({ v: 0, g: 1, n: new SVF().set(sr, o.torn[1], 0.9), a: new OnePole().set(sr, o.torn[2]), b: new OnePole().set(sr, o.torn[2]) })); }
       // metal: every valve that closes knocks on the engine block
       this.metal = o.metal.map((f, i) => new SVF().set(sr, f, Math.max(4, 14 - i * 1.6))); this.knock = 0; this.vt = 0;
       this.gear = tones(o.gears); this.blower = tones(o.blower.tones); this.motor = o.starter.tones ? tones(o.starter.tones) : null; this.prop = new Propeller(sr, rng, o.prop);
@@ -232,6 +233,10 @@
         const z = late[s]; z.copyWithin(0, len); z.fill(0, z.length - len);
         const b = outs[s], [t1, t2] = this.top[s], t3 = this.deep[s], low = o.deep[1]; for (let j = 0; j < len; j++) { const v = t2.run(t1.run(b[j])); b[j] = v + low * t3.run(v); } // broad mouths carry deep tones better
         let e = 0; for (let j = 0; j < len; j++) e += b[j] * b[j]; this.rms[s] += (Math.sqrt(e / len) - this.rms[s]) * 0.02; this.steep[s].run(b, mix(o.crack[0], o.crack[1], smooth(0.5, 1.8, this.map)) / Math.max(0.02, this.rms[s]));
+        if (this.torn) { // It flickers with the puffs of its own row. Recordings of flying Merlins: three times per turn of the crank, never in step with the propeller blades.
+          const q = this.torn[s], k = o.torn[0] * smooth(0.4, 1.6, this.map) / Math.max(0.004, this.rms[s]), g0 = q.g, g1 = q.g = mix(1, o.torn[3] || 1, smooth(0.4, 1.6, this.map)); let v = q.v;
+          for (let j = 0; j < len; j++) { const a = Math.abs(b[j]); v = a > v ? v + (a - v) * 0.25 : v * 0.985; q.n.run(this.tr.next()); b[j] = (b[j] + q.b.run(q.a.run(q.n.bp * v * v * k))) * (g0 + (g1 - g0) * j / len); } q.v = v;
+        }
         let d = this.dc[s]; const to = em[s].buf; // from idle to full power a real one gains 25 dB; a little less keeps the idle audible in a living room
         const g0 = this.vol[s], g1 = this.vol[s] = g0 + (2.7 * Math.pow(clamp(this.rms[s], 0.004, 0.08) / 0.0376, -0.3) - g0) * 0.01, g2 = g1 * lv.exhaust; for (let j = 0; j < len; j++) { d += 0.0011 * (b[j] - d); to[j] += (b[j] - d) * g2; } this.dc[s] = d;
       }

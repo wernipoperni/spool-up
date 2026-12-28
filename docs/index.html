@@ -130,7 +130,7 @@ dialog { margin: auto; color: var(--text); background: var(--raised); border: 1p
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 16px 14px; } .card { display: flex; flex-direction: column; text-align: left; padding: 0; min-width: 0; color: var(--dim); font-size: 13px; line-height: 1.35; } .card img { width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; border-radius: 6px; margin-bottom: 7px; filter: grayscale(1) brightness(.55); } .card b { font-weight: 400; font-size: 15px; color: #b8b8b2; }
 .card.ready img { filter: none; } .card.ready b { color: var(--line); } .card em { font-style: normal; color: var(--fire); } .card.ready:hover img { filter: brightness(1.12); } .card.here img { box-shadow: 0 0 0 2px var(--air); }
 details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { cursor: pointer; min-height: 32px; } #credits a { color: var(--text); }
-#sound, #pass { width: 460px; } #pass .vol span { display: inline; width: 58px; } #pass .wide output { width: 88px; } #pass .pair .line:disabled { opacity: .4; } .modes { border: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-bottom: 14px; } .modes label { display: flex; align-items: center; gap: 9px; min-height: 40px; cursor: pointer; } .modes input { accent-color: var(--fire); width: 17px; height: 17px; } .wide { margin: 16px 0 4px; } .wide input { flex: 1; } .wide output { width: 52px; text-align: right; } .pair { display: flex; gap: 10px; margin-top: 16px; } .pair .line { min-height: 44px; } #test { min-width: 128px; }
+#sound, #pass { width: 460px; } #pass .vol span { display: inline; width: 58px; } #pass .wide output { width: 88px; } #pass .pair .line:disabled { opacity: .4; } .modes { border: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-bottom: 14px; } .modes label { display: flex; align-items: center; gap: 9px; min-height: 40px; cursor: pointer; } .modes input { accent-color: var(--fire); width: 17px; height: 17px; } .tick { display: flex; align-items: center; gap: 9px; min-height: 44px; margin-top: 8px; cursor: pointer; } .tick[hidden] { display: none; } .tick input { accent-color: var(--fire); width: 17px; height: 17px; } .wide { margin: 16px 0 4px; } .wide input { flex: 1; } .wide output { width: 52px; text-align: right; } .pair { display: flex; gap: 10px; margin-top: 16px; } .pair .line { min-height: 44px; } #test { min-width: 128px; }
 #keys { width: 470px; } dl { display: grid; grid-template-columns: auto 1fr; gap: 9px 20px; margin-bottom: 18px; } dt { white-space: nowrap; } dt kbd { margin: 0; color: var(--text); font-size: 13px; }
 
 /* lower windows: panel and columns move closer together */
@@ -146,7 +146,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
 @media (max-width: 1279px) and (min-width: 1100px) and (max-height: 740px) { body:has(.engine:nth-child(3)) .dial { max-height: 5vh; } }
 
 /* tiny dials: bigger writing in them */
-@media (max-height: 740px) and (min-width: 1100px) { body:has(.engine:nth-child(3)) { & .num { font-size: 29px; } & .unit { font-size: 19px; transform: translateY(5px); } } }
+@media (max-height: 1000px) and (min-width: 1100px) { body:has(.engine:nth-child(3)) { & .num { font-size: 29px; } & .unit { font-size: 19px; transform: translateY(5px); } } }
 
 /* more than four engines: dials in two rows, switches and levers closer together */
 .many #gauges { grid-template-columns: repeat(var(--half), minmax(0, 1fr)); gap: 12px 4px; } .many .engine { padding: 6px 6px 8px; }
@@ -158,8 +158,10 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
 
 @media (max-width: 1700px) { #gate { background: rgb(11 13 16 / .94); } }
 
+#held { display: none; }
 /* narrow windows and phones: one column that scrolls, the engine stays on top */
 @media (max-width: 1099px) {
+  .pulling #held { display: block; position: fixed; inset: 0 0 auto; z-index: 4; padding: 10px 16px 12px; background: var(--raised); border-bottom: 1px solid var(--edge); font-size: 14px; line-height: 1.35; pointer-events: none; } #held b { font-weight: 400; color: var(--line); } #held span { color: var(--dim); }
   #gate { background: rgb(11 13 16 / .97); }
   body { overflow: auto; } #stage { position: absolute; height: calc(150px + 52vh); touch-action: pan-y; } #app { height: auto; padding: 14px 16px 0; grid-template: "head" auto "hole" 40vh "talk" auto "todo" auto "panel" auto "right" auto "left" auto / minmax(0, 1fr); }
   header { flex-wrap: wrap; gap: 10px; } .title { flex: 1 1 100%; } .title .line { min-height: 44px; } .sound { width: 100%; gap: 8px; } .sound .line { min-height: 44px; } .vol { flex: 1; min-width: 0; } .vol span { display: none; } input[type=range] { flex: 1; width: 100%; min-width: 60px; } .wide span { display: inline; }
@@ -220,6 +222,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
     <p id="hear"></p>
     <p class="small"><span id="which"></span><span id="slow"></span></p>
   </div>
+  <div id="held" aria-hidden="true"><b></b> <span></span></div>
 
   <section class="panel" aria-label="Controls">
     <div class="acts">
@@ -261,6 +264,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
   </fieldset>
   <p id="route" class="small"></p>
   <label id="subrow" class="vol wide"><span>Subwoofer</span><input type="range" id="sub" min="-12" max="10" step="1"><output id="subdb"></output></label>
+  <label id="smallrow" class="tick"><input type="checkbox" id="small"> Small speakers (laptop, tablet, phone)</label>
   <div class="pair"><button type="button" class="line" id="test">Test speakers</button><button type="button" class="line" id="again">Reconnect</button></div>
 </dialog>
 
@@ -602,15 +606,15 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
       this.dec = new Decorrelate(sr);
       this.field = new Room(sr, [61, 73, 89, 101, 127, 149, 173, 197], 2.4, 1500);
       this.hull = new Room(sr, [5.3, 6.7, 7.9, 9.7, 11.3, 13.1, 15.1, 17.9], 0.22, 3500);
-      this.lf = [new SVF().set(sr, 95, 0.54), new SVF().set(sr, 95, 1.31), new SVF().set(sr, 17, 0.707)];
+      this.lf = [new SVF().set(sr, 95, 0.54), new SVF().set(sr, 95, 1.31), new SVF().set(sr, 17, 0.707)]; this.lo = new OnePole().set(sr, 70); // two speakers: the steep filter turns the wave over near 95 Hz and would take bass away when it is mixed back in
       this.env = 0; this.comp = 1; this.look = [0, 1, 2, 3, 4, 5].map(() => new Float32Array(B)); this.lim = 1;
-      this.meter = new Float64Array(6); this.head = null;
+      this.meter = new Float64Array(6); this.head = null; this.small = opt.small ? 1 : 0; // small = the speakers of a laptop or a phone
     }
 
     control(name, v) {
       if (name === 'view') { if (this.views[v]) this.next = v !== this.view || this.home || this.fly ? v : null; }
       else if (name === 'format') { if (this.t < 0.05) this.format = v; else this.turnTo = v; } // while it sounds, the change hides in a short dip
-      else if (name === 'volume') this.volume = v; else if (name === 'sub') this.sub = v;
+      else if (name === 'volume') this.volume = v; else if (name === 'sub') this.sub = v; else if (name === 'small') this.small = v ? 1 : 0;
       else if (name === 'click') this.panel.hit(v);
       else if (name === 'flyby') { if (!this.fly) { this.next = 'flyby'; this.path = v && v.speed ? v : null; } } // 1 = as the aircraft likes it, or { speed in m/s, height in m }
       else if (name === 'takeoff') { if (this.motion === 'stand' && !this.fly) this.motion = 'roll'; }
@@ -700,7 +704,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
         const w = this.wide[j]; room.run(this.wet[j] * wg);
         D[0][j] += this.dec.run(0, w) * 0.5 + rv[0] * 0.5; D[1][j] += this.dec.run(1, w) * 0.5 + rv[1] * 0.5; D[2][j] += this.dec.run(2, w) * 0.3 + rv[2] * 0.22;
         D[4][j] += this.dec.run(3, w) * 0.5 + rv[3] * 0.62; D[5][j] += this.dec.run(4, w) * 0.5 + rv[4] * 0.62;
-        const l = this.lf[1].run(this.lf[0].run(D[3][j])); this.lf[2].run(l); this.subNow += (this.sub - this.subNow) * 0.001; D[3][j] = this.lf[2].hp * this.subNow;
+        const l = this.format === '5.1' ? this.lf[1].run(this.lf[0].run(D[3][j])) : this.lo.run(D[3][j]); this.lf[2].run(l); this.subNow += (this.sub - this.subNow) * 0.001; D[3][j] = this.lf[2].hp * this.subNow;
       }
       this.master(out, f0);
       if (this.next && this.fade <= 0) this.switchView();
@@ -854,6 +858,16 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
           L[j] = (L[j] + xr + c + s + nx * 0.85 + yr) * 0.8; R[j] = (R[j] + xl + c + s + ny * 0.85 + yl) * 0.8;
         }
       } else for (let j = 0; j < B; j++) { const c = C[j] * 0.707 + S[j] * 0.45; L[j] = (L[j] + c + X[j] * 0.75) * 0.85; R[j] = (R[j] + c + Y[j] * 0.75) * 0.85; }
+      if (this.small && this.format === 'stereo') this.laptop(L, R);
+    }
+
+    // Small speakers swallow everything below 200 Hz, and with it most of an idling piston engine. The deep part is left out, and what is
+    // lost in level is given back to the rest, 9 dB at most. Jets have little down there, so nothing changes for them.
+    laptop(L, R) {
+      const q = this.tiny || (this.tiny = { l: [0, 1].map(k => new SVF().set(this.sr, 220, [0.54, 1.31][k])), r: [0, 1].map(k => new SVF().set(this.sr, 220, [0.54, 1.31][k])), all: 1e-9, top: 1e-9, g: 1 }); let a = 0, b = 0;
+      for (let j = 0; j < B; j++) { a += L[j] * L[j] + R[j] * R[j]; q.l[0].run(L[j]); q.l[1].run(q.l[0].hp); q.r[0].run(R[j]); q.r[1].run(q.r[0].hp); L[j] = q.l[1].hp; R[j] = q.r[1].hp; b += L[j] * L[j] + R[j] * R[j]; }
+      const k = 1 - Math.exp(-B / this.sr / 0.5); q.all += k * (a / B - q.all); q.top += k * (b / B - q.top);
+      const g0 = q.g, g1 = q.g = clamp(Math.sqrt((q.all + 1e-12) / (q.top + 1e-12)), 1, 2.82); for (let j = 0; j < B; j++) { const g = g0 + (g1 - g0) * j / B; L[j] *= g; R[j] *= g; }
     }
   }
 
@@ -1214,6 +1228,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
     gears: [[21, 0.010, 0.1, 1], [42, 0.005, 0.1, 1], [34, 0.006, 0.12, 0]], metal: [1240, 2150, 3380, 4870, 6900], // [teeth per crank turn, strength, haze, louder under load]; ring of the block in Hz
     starter: { speed: 13, tones: null },                      // tones null = electric motor, see MOTOR; otherwise hz(w, engine) and [tones per hz, strength, haze]
     wind: { whistles: [[1180, 0.014, 0.35], [1530, 0.008, 0.4]] }, // Hz and strength at 150 m/s; null = another engine of this aircraft does it
+    torn: null, // [strength at full load, middle in Hz, dull above Hz, loudness of the whole row at full load]: noise of the gas that tears as every puff leaves the pipe
     treble: [6500, 9500], deep: [170, 0.7], crack: [0.4, 4.2], // softness of the mouths, extra bass below Hz, steepness of the pulses at idle and full power
     level: { exhaust: 1, hiss: 1, valves: 1, gears: 1, blower: 1, starter: 1, prop: 1, swish: 1, wind: 1 },
   };
@@ -1294,7 +1309,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
       this.base = Math.ceil(Math.max(...this.along.map(Math.abs))) + 15; this.dl = new Float64Array(mouths.length).fill(this.base);
       const S = this.sides = Math.max(...this.side) + 1, per = f => Array.from({ length: S }, f);
       this.steep = per(() => new Steepen(64)); this.rms = per(() => 0.05); this.late = per(() => new Float64Array(B + 2 * this.base + 4)); this.out = per(() => new Float32Array(B)); this.deep = per(() => new OnePole().set(sr, o.deep[0])); this.ax = per(() => 0); this.vol = per(() => 4); this.top = per(() => o.treble.map(f => new OnePole().set(sr, f)));
-      this.hiss = new Float64Array(S); this.hs = new Float64Array(S); this.nf = per(() => new SVF().set(sr, 1500, 0.6)); this.dc = per(() => 0);
+      this.hiss = new Float64Array(S); this.hs = new Float64Array(S); this.nf = per(() => new SVF().set(sr, 1500, 0.6)); this.dc = per(() => 0); if (o.torn) { this.tr = new Rng(815); this.torn = per(() => ({ v: 0, g: 1, n: new SVF().set(sr, o.torn[1], 0.9), a: new OnePole().set(sr, o.torn[2]), b: new OnePole().set(sr, o.torn[2]) })); }
       // metal: every valve that closes knocks on the engine block
       this.metal = o.metal.map((f, i) => new SVF().set(sr, f, Math.max(4, 14 - i * 1.6))); this.knock = 0; this.vt = 0;
       this.gear = tones(o.gears); this.blower = tones(o.blower.tones); this.motor = o.starter.tones ? tones(o.starter.tones) : null; this.prop = new Propeller(sr, rng, o.prop);
@@ -1414,6 +1429,10 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
         const z = late[s]; z.copyWithin(0, len); z.fill(0, z.length - len);
         const b = outs[s], [t1, t2] = this.top[s], t3 = this.deep[s], low = o.deep[1]; for (let j = 0; j < len; j++) { const v = t2.run(t1.run(b[j])); b[j] = v + low * t3.run(v); } // broad mouths carry deep tones better
         let e = 0; for (let j = 0; j < len; j++) e += b[j] * b[j]; this.rms[s] += (Math.sqrt(e / len) - this.rms[s]) * 0.02; this.steep[s].run(b, mix(o.crack[0], o.crack[1], smooth(0.5, 1.8, this.map)) / Math.max(0.02, this.rms[s]));
+        if (this.torn) { // It flickers with the puffs of its own row. Recordings of flying Merlins: three times per turn of the crank, never in step with the propeller blades.
+          const q = this.torn[s], k = o.torn[0] * smooth(0.4, 1.6, this.map) / Math.max(0.004, this.rms[s]), g0 = q.g, g1 = q.g = mix(1, o.torn[3] || 1, smooth(0.4, 1.6, this.map)); let v = q.v;
+          for (let j = 0; j < len; j++) { const a = Math.abs(b[j]); v = a > v ? v + (a - v) * 0.25 : v * 0.985; q.n.run(this.tr.next()); b[j] = (b[j] + q.b.run(q.a.run(q.n.bp * v * v * k))) * (g0 + (g1 - g0) * j / len); } q.v = v;
+        }
         let d = this.dc[s]; const to = em[s].buf; // from idle to full power a real one gains 25 dB; a little less keeps the idle audible in a living room
         const g0 = this.vol[s], g1 = this.vol[s] = g0 + (2.7 * Math.pow(clamp(this.rms[s], 0.004, 0.08) / 0.0376, -0.3) - g0) * 0.01, g2 = g1 * lv.exhaust; for (let j = 0; j < len; j++) { d += 0.0011 * (b[j] - d); to[j] += (b[j] - d) * g2; } this.dc[s] = d;
       }
@@ -1459,6 +1478,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
 
 // Supermarine Spitfire IX with the Rolls-Royce Merlin 66: V-12, 27 litres, twelve single stubs, four-blade
 // propeller geared down to 0.477. The engine itself is worked out in piston.js.
+// Colour of a fly-by between 800 Hz and 4 kHz: six recordings of flying Spitfires (freesound.org 142901, 142902, 170477, 42968, 33370, 276550).
 (F => {
   'use strict';
   const { clamp, mix, Emitter, Piston } = F;
@@ -1466,7 +1486,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
   const MERLIN = {
     bore: 0.1372, stroke: 0.1524, rod: 0.256, cr: 6.0, rated: 3000, governor: [1800, 3000], order: Piston.vee(ORDER, 0.155),
     stub: ORDER.split(' ').map(c => (26 + (parseInt(c) * 7 + (c.endsWith('B') ? 3 : 0)) % 6) / 75), // 35 to 41 cm, never all alike
-    prop: { blades: 4, diameter: 3.28, ratio: 0.477 },
+    prop: { blades: 4, diameter: 3.28, ratio: 0.477 }, torn: [4, 1700, 2300],
   };
 
   F.planes.spitfire = sim => {
@@ -1746,7 +1766,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
     }
 
     // The voice of the A-10. The blade tips run just about as fast as sound, every blade a hair different, and instead of one tone the whole shaft sings.
-    buzz(out, len, f1) { return super.buzz(out, len, f1, this.o.lv.shout * lerp([[0.36, 0], [0.46, 0.10], [0.56, 0.45], [0.66, 0.95], [0.74, 1], [0.86, 0.80], [1, 0.55]], this.n1) * (this.sim.fly ? 2.35 : 1) * Math.exp(0.10 * this.gust.v), 0.667); } // how far it stands out is measured in flight; standing still, with calmer air at the inlet, estimated
+    buzz(out, len, f1) { return super.buzz(out, len, f1, this.o.lv.shout * lerp([[0.36, 0], [0.46, 0.10], [0.56, 0.45], [0.66, 0.95], [0.74, 1], [0.86, 0.80], [1, 0.55]], this.n1) * (this.sim.fly ? 2.35 : 0.7) * Math.exp(0.10 * this.gust.v), 0.667); } // how far it stands out is measured in flight; standing still, with calmer air at the inlet, estimated
 
     render(len, inlet, nozzle) {
       const n1 = this.n1, n2 = this.n2, o = this.o, lv = o.lv, f1 = n1 * o.rpm1 / 60, f2 = n2 * o.rpm2 / 60, h = this.heat, full = smooth(0.35, 0.9, n1), young = this.lit && this.phase === 1; super.render(len, inlet, nozzle);
@@ -1822,13 +1842,13 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
     const eng = [new Tf34(sim, { hum: HUM[0] }), new Tf34(sim, { hum: HUM[1], rpm1: 7462, rpm2: 17940, accel: 0.091 })], wayOut = roarOf(128), small = new Small(sim, rng), gun = new Gun(sr, rng), shells = new Shells(sr, rng), roll2 = new Echo(sr, rng), Y = [1.75, -1.75];
     const pit = (g, lp, az, spread, lfe) => ({ cockpit: { g, lp, az, spread, lfe, wet: 0.12 } }), em = [], jets = [], tear = eng.map(() => [new Wander(rng, sr, 0.05), new Wander(rng, sr, 0.7)]);
     eng.forEach((e, i) => {
-      const s = Math.sign(Y[i]);
-      em.push(E({ name: 'fan', pos: [-1.9, Y[i], 3.0], size: 1.6, lfe: 0.05, wet: 0.16, dir: drowned(x => 0.24 + 0.76 * smooth(-0.55, 0.55, x), e, 3), inside: pit(0.20, 1300, 2.7 * s, 0.5, 0.05) }),
+      const s = Math.sign(Y[i]), way = x => 0.24 + 0.76 * smooth(-0.55, 0.55, x), passing = drowned(way, e, 3), beside = drowned(way, e, 9), ahead = drowned(way, e, 4); // standing still, the rush of the intakes sinks further under the jets, most of all beside them: colour of a recording at 86 % (freesound.org 456267)
+      em.push(E({ name: 'fan', pos: [-1.9, Y[i], 3.0], size: 1.6, lfe: 0.05, wet: 0.16, dir: x => sim.fly ? passing(x) : mix(beside(x), ahead(x), smooth(0.3, 0.8, x)), inside: pit(0.20, 1300, 2.7 * s, 0.5, 0.05) }),
         E({ name: 'nozzle', pos: [-4.5, Y[i], 3.0], size: 1.4, lfe: 0.30, wet: 0.17, dir: x => 0.52 - 0.40 * x, inside: pit(0.24, 420, 2.9 * s, 0.6, 0.45) }));
       jets.push({ pos: [-9.5, Y[i] * 1.1, 3.0], size: 5, lfe: 0.38, wet: 0.24, big: wayOut.big, fine: wayOut.fine, now: new Float64Array(8), inside: pit(0.30, 300, 2.95 * s, 0.8, 0.5) });
     });
     const tail = E({ name: 'small turbine', pos: [-4.0, 0.2, 2.6], size: 1.3, lfe: 0.10, wet: 0.2, dir: () => 1, inside: pit(0.42, 1300, Math.PI, 0.4, 0.12) });
-    const muzzle = E({ name: 'gun', pos: [8.3, 0, 1.6], size: 2.5, lfe: 0.75, wet: 1.5, dir: x => 0.72 + 0.28 * x }), frame = E({ name: 'gun in the structure', outside: false, inside: pit(1, 340, 0, 0.75, 0.9) });
+    const muzzle = E({ name: 'gun', pos: [8.3, 0, 1.6], size: 2.5, lfe: 0.75, wet: 0.08, dir: x => 0.72 + 0.28 * x }), frame = E({ name: 'gun in the structure', outside: false, inside: pit(1, 340, 0, 0.75, 0.9) });
     const crack = E({ name: 'shells overhead', pos: [0, 0, 0], size: 26, lfe: 0.02, wet: 0.35 }), ground = [0, 1, 2].map(k => E({ name: 'hits', pos: [0, 0, 0], size: 9, lfe: 0.30, wet: 0.30 }));
     const wheels = E({ name: 'wheels', pos: [0, 0, 0.4], size: 6, lfe: 0.30, wet: 0.14, inside: pit(0.8, 900, Math.PI, 0.7, 0.35) }), air = E({ name: 'airframe', pos: [0, 0, 2], size: 12, lfe: 0.12, wet: 0.1, inside: pit(1.2, 3000, 0, 1, 0.12) }), pod = E({ name: 'cockpit', outside: false, inside: pit(1, 9000, 0, 0.9, 0.04) });
     const back = E({ name: 'echo', pos: [0, 0, 0], size: 420, lfe: 0.30, wet: 0.6 });
@@ -2898,7 +2918,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
     exhaust: [112, 368], intake: [336, 598], stub: ORDER.split(' ').map(c => 0.255 + (parseInt(c) * 5 + (c.endsWith('B') ? 2 : 0)) % 6 * 0.014), // short and wide
     blower: { max: 1.55, shape: x => 1 + 0.55 * x * x, tones: [] }, // 1.42 ata behind the open throttle; its sound is made below
     prop: { blades: 3, diameter: 3.0, ratio: 0.594 }, light: [62, 250, 0.9], inertia: 9, leak: 0.0165,
-    pop: 0, rough: 1.15, treble: [5800, 8600], deep: [135, 1.15], crack: [0.9, 6.2], level: { exhaust: 1.12 }, metal: [940, 1660, 2580, 3700, 5300],
+    pop: 0, rough: 1.15, treble: [5800, 8600], deep: [135, 1.15], crack: [0.9, 6.2], torn: [3, 1000, 1900], level: { exhaust: 1.12 }, metal: [940, 1660, 2580, 3700, 5300],
     gears: [[35, 0.016, 0.1, 1], [70, 0.006, 0.12, 1], [27, 0.009, 0.12, 0]], starter: { tones: [] },
     wind: { whistles: [[960, 0.010, 0.4], [1390, 0.012, 0.35]] },
   };
@@ -3177,7 +3197,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
   const PIPES = [[1, 0.25, 1.75], [1, 0.05, 1.25], [1, -0.15, 0.80], [0, -0.15, 0.86], [0, 0.05, 1.34], [0, 0.25, 1.62]]; // side, metres forward, length: the upper ones have the longer way down
   const WASP = {
     bore: 0.146, stroke: 0.1524, rod: 0.30, cr: 6.65, rated: 2700, governor: [1200, 2700], order: Piston.radial(18, (cyl, clock) => [0, Math.floor(clock * 6 + 1e-6) % 6]),
-    stub: i => 0.36 + 0.055 * (i * 7 % 9), collectors: PIPES.map(([side, at, length]) => ({ side, at, length, area: 0.0042 })), treble: [3700, 5600], deep: [110, 0.9], crack: [2.2, 5.2], rough: 1.7, valves: 18, pop: 1.2, leak: 0.0172, inertia: 13, light: [20, 420, 0.6], // it takes its time until all eighteen have caught
+    stub: i => 0.36 + 0.055 * (i * 7 % 9), collectors: PIPES.map(([side, at, length]) => ({ side, at, length, area: 0.0042 })), treble: [3700, 5600], deep: [110, 0.9], crack: [2.2, 5.2], torn: [10, 1100, 1300, 0.7], rough: 1.7, valves: 18, pop: 1.2, leak: 0.0172, inertia: 13, light: [20, 420, 0.6], // it takes its time until all eighteen have caught
    
     prop: { blades: 3, diameter: 4.06, ratio: 0.5, rate: 0.45 }, gears: [[33, 0.008, 0.14, 1], [66, 0.004, 0.14, 1], [18, 0.007, 0.12, 0]],
     metal: [830, 1420, 2260, 3350, 5100], // finned cylinders standing free ring lower and longer than one block
@@ -4238,12 +4258,12 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
   // emergency mode, compressor at 106 % and a second fuel pump there, 4.6 m long: Wikipedia (Tumansky R-25). From general knowledge of the R-11/R-13
   // family, not looked up: 11,150 and 11,400 rpm, idle near 50 % N2, starter-generator that climbs in steps from 24 to 48 volts, two igniter flames ahead
   // of the main ring, cone moving from Mach 1.5 on, three minutes of emergency power. Exhaust 600 and 1,020 m/s worked out from thrust and about 68 kg of
-  // air a second. Estimated, nothing published: blade counts, 0.77 m compressor face, light-up at 12 %, starter out at 34 %, its pitch, the three steps of the cone.
+  // air a second. Rotor blades seen from outside: 21, the R-13 had 24 (mig-21.de). Estimated, nothing published: the other blade counts, 0.77 m compressor face, light-up at 12 %, starter out at 34 %, its pitch, the three steps of the cone.
   const R25 = {
     rpm1: 11150, rpm2: 11400, idle2: 0.50, max1: 1.0, max2: 1.0,
     map: [[0, 0], [0.12, 0.03], [0.25, 0.10], [0.40, 0.23], [0.50, 0.34], [0.62, 0.48], [0.75, 0.67], [0.87, 0.85], [1.0, 1.0], [1.03, 1.06]],
     // a straight duct without guide vanes: the shocks of the first stage come out almost as they are, a dry rasp on the low shaft tones
-    fan: { blades: 24, dia: 0.77, blades2: 31, grow: 0.95, orders: (k, r) => k >= 24 ? (k % 24 ? -18 : -5) : -12 + 11 * Math.max(Math.exp(-Math.pow(Math.log2(k / 3.2) / 0.5, 2)) * 0.8, Math.exp(-Math.pow(Math.log2(k / 7.5) / 0.4, 2)), Math.exp(-Math.pow(Math.log2(k / 14) / 0.3, 2)) * 0.9) + r.next() * 6 },
+    fan: { blades: 21, dia: 0.77, blades2: 31, grow: 0.95, orders: (k, r) => k >= 21 ? (k % 21 ? -18 : -5) : -12 + 11 * Math.max(Math.exp(-Math.pow(Math.log2(k / 3.2) / 0.5, 2)) * 0.8, Math.exp(-Math.pow(Math.log2(k / 7.5) / 0.4, 2)), Math.exp(-Math.pow(Math.log2(k / 14) / 0.3, 2)) * 0.9) + r.next() * 6 },
     booster: 0, core: { blades: [41, 53], mix: [1, 0.6] }, turbine: [58, 71], gear: 23, clatter: 3,
     starter: { ratio: 3, blades: 7, teeth: 19 }, motor: 0.06, motorTau: 5.0, cutout: 0.34, minFuel: 0.12, lightDelay: 1.0,
     spool: 0.034, accel: 0.120, decel: 0.135, leverCurve: 0.75, fanLag: 0.30, coast: 5, drag: 0.115, egt: [390, 680],
@@ -4357,7 +4377,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
         back[0] = v[0] * rip * (1 - 0.15 * extra); back[1] = v[1] * rip * rip * (1 - 0.35 * extra); back[5] = v[5] * (1 + 0.20 * a * loud); back[6] = v[6] + 0.05 * lit;
         thump.add(O, len); thump2.add(O, len); crack.add(O, len); spit[0].add(O, len); spit[1].add(O, len);
         const g = 0.020 * Math.pow(x, 2.4) * e.heat * (1 + 0.5 * e.ab); shaft[0].add(O, f1, g * 0.6, 0.6, len); shaft[1].add(O, f1 * 2, g * 0.6, 0.7, len); shaft[2].add(O, f2 + f1, g * 0.5, 0.75, len);
-        const q = 0.017 * Math.pow(x, 0.8) * idle; skirt[0].add(I, f1 * 24, q, 0.97, len); skirt[1].add(I, f1 * 31, q * 0.7, 0.97, len);
+        const q = 0.017 * Math.pow(x, 0.8) * idle; skirt[0].add(I, f1 * 21, q, 0.97, len); skirt[1].add(I, f1 * 31, q * 0.7, 0.97, len);
         // The intake in the nose: a pipe as long as the fuselage that howls with the air rushing into it. The cone narrows the mouth and lifts the note.
         const y = sway.step(), h0 = (150 + 235 * Math.pow(x, 0.8)) * (1 + 0.012 * y) * (1 + 0.13 * cone), hw = 0.0135 * smooth(0.10, 0.32, x) * (1 - 0.35 * smooth(0.6, 1, x)) * (0.5 + 0.5 * e.heat) * Math.exp(0.16 * y) * (1 + 0.35 * cone);
         sing[0].add(I, h0, hw * 0.62, 0.62, len); sing[1].add(I, h0 * 2.03, hw * 0.50, 0.68, len); sing[2].add(I, h0 * 3.11, hw * 0.28, 0.75, len);
@@ -4368,7 +4388,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
         relay.add(G, len); step2.add(G, len); pop.add(tail.buf, len); pop2.add(tail.buf, len); land.add(gear.buf, len); joint.add(gear.buf, len);
         const speed = s.fly ? s.fly.f.speed : s.speed, flow = s.fly ? speed / 116 : speed / 85, ear = 0.35 + 0.65 * live, run = e.running ? 1 : 0;
         if ((count++ & 7) === 0) {
-          const t = f1 * 24, c = f2 * 41, V = v[1] * (0.4 + 0.6 * loud);
+          const t = f1 * 21, c = f2 * 41, V = v[1] * (0.4 + 0.6 * loud);
           duct.shape(f => hw * 1.5 * (hill(f, h0, 14) + 0.85 * hill(f, h0 * 2.03, 14) + 0.55 * hill(f, h0 * 3.11, 14)) + 0.05 * hw * hill(f, 900, 0.2));
           breath.shape(f => 0.032 * idle * Math.pow(x, 0.7) * (hill(f, t, 5) + 0.7 * hill(f, t * 1.29, 6) + 0.6 * hill(f, c, 5)));
           rasp.shape(f => 0.19 * V * hill(f, 1900 - 500 * lit, 0.30)); // the dry tearing on top of the roar
@@ -4578,7 +4598,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
   // a duct of 2 m. Also estimated: exhaust pipes 30 cm, all noises of pump, primer and starter, the exact path of the dive.
   const V1650 = {
     bore: 0.1372, stroke: 0.1524, rod: 0.256, cr: 6.0, rated: 3000, governor: [1600, 3000], order: Piston.vee('1A 6B 4A 3B 2A 5B 6A 1B 3A 4B 5A 2B', 0.155),
-    stub: [0.30, 0.312, 0.291, 0.305, 0.318, 0.296, 0.309, 0.287, 0.302, 0.315, 0.293, 0.307], crack: [0.9, 5.4], treble: [6200, 9200], deep: [150, 0.8],
+    stub: [0.30, 0.312, 0.291, 0.305, 0.318, 0.296, 0.309, 0.287, 0.302, 0.315, 0.293, 0.307], crack: [0.9, 5.4], treble: [6200, 9200], deep: [150, 0.8], torn: [4, 1700, 2300], // colour of a fly-by: freesound.org 161121, 437787, 143561
     blower: { max: 2.27, ratio: 5.8 }, prop: { blades: 4, diameter: 3.40, ratio: 0.479 }, // behind the open throttle 2.066 bar are left, 61 inches of mercury
     // it labours over every compression; once the engine is faster than the motor, a clutch lets go
     starter: { speed: 11.5 },
@@ -5629,7 +5649,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
     jet: { speed: 700, peak: [132, 100], hump: [0.62, 0.78], peak2: 400, finePeak: 1250, shift: [0.33, 0.33] },
     // the long jet pipe, closed by the turbine and open at the back, hums along with the young flame
     howl: { from: 0.15, to: 0.62, pitch: [[0.15, 71], [0.35, 76], [0.62, 84]], over: [1, 0.16, 0.50, 0.10, 0.28, 0.06] },
-    lv: { fan: 0.036, buzz: 0.060, booster: 0, core: 0.011, shaft: 0.007, inlet: 0.036, starter: 0.030, growl: 0.040, fine: 0.040, jet: 0.100, turbine: 0.012, light: 0.135, abBang: 0, howl: 0.014 },
+    lv: { fan: 0.036, buzz: 0.060, booster: 0, core: 0.011, shaft: 0.007, inlet: 0.024, starter: 0.030, growl: 0.040, fine: 0.040, jet: 0.100, turbine: 0.012, light: 0.135, abBang: 0, howl: 0.014 },
   };
   const COLD = { motor: 0.25, motorTau: 5.0, cutout: 0.40, minFuel: 0.17, lightDelay: 1.3 }, RAPID = { motor: 0.85, motorTau: 3.4, cutout: 0.47, minFuel: 0.10, lightDelay: 0.55 };
   const PITCH = [300, 310, 305, 314]; // of the howl, one line for every duct; that there is one for each is a guess, two or three at a time stand out
@@ -5666,7 +5686,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
     for (const y of Y) jets.push({ pos: [-16, y * 1.15, 2.1], size: 6.5, lfe: 0.42, wet: 0.28, big: wayOut.big, fine: wayOut.fine, split: wayOut.split, inside: pit(0.36, 240, y > 0 ? 2.9 : -2.9, 0.8, 0.5) });
     const hose = E({ name: 'Palouste', pos: [-1, 10.5, 1.1], size: 1.4, lfe: 0.05, wet: 0.2, dir: () => 1, inside: pit(0.13, 900, 2.4, 0.4, 0.05) });
     const gear = E({ name: 'wheels', pos: [-1, 0, 0.6], size: 8, lfe: 0.34, wet: 0.12, dir: () => 1, inside: pit(0.9, 900, Math.PI, 0.7, 0.4) });
-    const air = E({ name: 'airframe', pos: [0, 0, 3], size: 22, lfe: 0.14, wet: 0.1, dir: () => 1, inside: pit(1.3, 3000, 0, 1, 0.12) });
+    const air = E({ name: 'airframe', pos: [0, 0, 3], size: 22, lfe: 0.14, wet: 0.1, dir: () => 0.3, inside: pit(1.3, 3000, 0, 1, 0.12) });
     const pod = E({ name: 'cockpit', outside: false, inside: pit(1, 9000, 0, 0.9, 0.04) });
     const ground = E({ name: 'ground shake', pos: [-17, 0, 1], size: 18, lfe: 0.60, wet: 0, dir: x => 0.7 - 0.3 * x, inside: pit(0.4, 200, Math.PI, 1, 0.6) });
     em.push(...inlets, ...moan, ...nozzles, ...bay, hose, gear, air, pod, ground);
@@ -5678,7 +5698,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
     // The ducts are long and their walls turbulent. That shakes every tone on the way out, so none leaves as a pure line: delay by 0.08 ms, strength by 0.35.
     const loose = new Rng(73), shaky = (hz, rms) => { const a = new OnePole().set(sr, hz), b = new OnePole().set(sr, hz), g = rms / (0.577 * Math.sqrt(a.a / 4)); return () => b.run(a.run(loose.next() * g)); };
     const raw = new Float32Array(128), duct = two(() => new Line(10)), late = two(() => shaky(60, 0.00008 * sr)), strong = two(() => shaky(70, 0.35));
-    const quick = [0, 0, 0, 0], fire = [0, 0]; let brake = 0, count = 0, live = 0, road = 0, was = '', sings = 0; // quick: seconds since the rapid start of this engine, 0 = none
+    const dull = two(() => [new OnePole().set(sr, 600), new OnePole().set(sr, 600)]), quick = [0, 0, 0, 0], fire = [0, 0]; let brake = 0, count = 0, live = 0, road = 0, was = '', sings = 0; // quick: seconds since the rapid start of this engine, 0 = none
     // How well the ducts are fed for the howl, by N1. In flight only while it is slow: later the air comes in by itself.
     const pull = (e, i, s) => { const x = e.n1 + [0, 0.005, -0.006, 0.003][i]; return smooth(0.862, 0.905, x) * (1 - smooth(0.940, 0.982, x)) * (e.running ? 1 : 0) * (1 - smooth(125, 190, s.fly ? s.fly.f.speed : s.speed)); };
 
@@ -5710,7 +5730,8 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
       step(dt, s) {
         eng.forEach((e, i) => {
           e.lever = Math.min(e.set || 0, s.view === 'runway' && s.motion !== 'air' ? 0.87 : 1); // it howls all the way down the runway; full power comes after lift-off
-          if (quick[i]) { // air at 200 times the normal pressure and a burner in the starter: a kick instead of a push
+          if (quick[i]) { e.opened = 1; // here the fuel cock is open before the start, that is the right order
+            // air at 200 times the normal pressure and a burner in the starter: a kick instead of a push
             if (quick[i] < 0.01) kick[i >> 1].hit(0.09, 210, 0.6, 0.006, 0.16, 0.8); const t = quick[i]; quick[i] += dt; if (t < 0.28 && quick[i] >= 0.28) torch[i >> 1].hit(0.10, 95, 0.7, 0.03, 0.26, 0.7);
             if (e.lit) e.n1 += Math.max(0, lerp(OLYMPUS.map, e.n2) - e.n1) * dt * 0.8; // hot gas at full blast drags the outer shaft along
             if ((e.running && e.n1 > 0.235) || quick[i] > 9 || (quick[i] > 1 && !e.starter && !e.lit)) quick[i] = 0;
@@ -5736,14 +5757,15 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
             // small turbine of the starter: a whistle on the cart's air, a scream on the burner
             const f = e.n2 * e.o.rpm2 / 60 * 5.6; scream[i].add(G, f * 11, quick[i] ? 0.014 * e.air * clamp(e.n2 * 5, 0.1, 1) : 0.010 * e.air * clamp(0.3 + 2 * e.n2, 0, 1), quick[i] ? 0.55 : 0.35, len);
           }
-          duct[q].push(raw, len); const m = 1 + 0.09 * fed[q].step() * loud; for (let j = 0; j < len; j++) I[j] += duct[q].read(j, 64 + clamp(late[q](), -60, 60)) * m * (1 + clamp(strong[q](), -0.9, 1.5));
+          const far = s.fly ? 1 - smooth(0.66, 0.86, Math.max(eng[q * 2].n1, eng[q * 2 + 1].n1)) : 0; if (far > 0) { const [a, b] = dull[q]; for (let j = 0; j < len; j++) O[j] += far * (b.run(a.run(O[j])) - O[j]); } // cruising, the long pipes let only the deep part out, and no whine stands out of the intakes: measured in the recording of a quiet pass
+          duct[q].push(raw, len); const m = 1 + 0.09 * fed[q].step() * loud; for (let j = 0; j < len; j++) I[j] += duct[q].read(j, 64 + clamp(late[q](), -60, 60)) * m * (1 + clamp(strong[q](), -0.9, 1.5)) * (1 - 0.75 * far);
           kick[q].add(G, len); torch[q].add(G, len);
           const h = Math.max(eng[q * 2].heat, eng[q * 2 + 1].heat), y = Math.max(eng[q * 2].n1, eng[q * 2 + 1].n1), young = h * (1 - smooth(0.30, 0.75, y)), full = 0.05 * h * Math.pow(y, 2.6);
           if ((count & 7) === q * 3) { // a pipe closed at one end answers at 1, 3, 5, 7 times its lowest note; the hot gas lifts that to about 25 Hz
             pipe[q].shape(f => (0.042 * young + full) * (hill(f, 74, 22) + 0.8 * hill(f, 123, 26) + 0.6 * hill(f, 172, 30) + 0.4 * hill(f, 221, 34)));
             cloth[q].shape(f => 0.34 * sum * (0.08 + 0.92 * loud * loud) * hill(f, 1500, 0.26)); blast[q].shape(f => fire[q] * (0.032 * hill(f, 420, 0.30) + 0.022 * hill(f, 2600, 0.34)));
             const t = Math.max(200, eng[q * 2 + 1].n1 * 110 * 31); // at idle the first blades whisper their tone, with power the wide mouth rushes around 1 kHz
-            breath[q].shape(f => 0.010 * idle * (hill(f, t, 4) + 0.6 * hill(f, t * 1.39, 5)) + 0.030 * loud * hill(f, 1100, 0.55));
+            breath[q].shape(f => 0.010 * idle * (hill(f, t, 4) + 0.6 * hill(f, t * 1.39, 5)) + 0.020 * loud * hill(f, 1100, 0.55));
           }
           pipe[q].add(O, 1, len); breath[q].add(I, 1, len); cloth[q].add(O, clamp(1 + 0.5 * tear[q * 2][0].v * loud, 0.2, 2.6), len); blast[q].add(G, 1, len);
         }
@@ -5752,7 +5774,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
         const speed = s.fly ? s.fly.f.speed : s.speed, v = speed / 95;
         if ((count++ & 7) === 6) {
           hiss.shape(f => (cart.want > 0.5 ? 0.0076 * cart.n * cart.n : 0) * hill(f, 2300, 0.35));
-          cool.shape(f => (0.0012 + 0.015 * live) * hill(f, 800, 0.14)); wind.shape(f => 0.026 * v * v * hill(f, 430, 0.12)); roll.shape(f => (s.motion === 'roll' ? 0.045 * clamp(v, 0, 1.2) : 0) * hill(f, 76, 0.25));
+          cool.shape(f => (0.0012 + 0.015 * live) * hill(f, 800, 0.14)); wind.shape(f => 0.026 * v * v * (s.fly ? hill(f, 300, 0.32) : hill(f, 430, 0.12))); roll.shape(f => (s.motion === 'roll' ? 0.045 * clamp(v, 0, 1.2) : 0) * hill(f, 76, 0.25));
         }
         hiss.add(hose.buf, 1, len); cool.add(pod.buf, 1, len); wind.add(air.buf, 1, len); roll.add(gear.buf, 1, len); joint.add(gear.buf, len); land.add(gear.buf, len); relay.add(pod.buf, len);
         // three phases with 200 volts at 400 hertz for everything on board
@@ -5771,7 +5793,7 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
   const { B, Sim } = F;
 
   class Desk {
-    constructor(sr, say) { this.sr = sr; this.say = say; this.keep = { volume: 0.7, sub: 1, format: '5.1' }; this.sim = null; this.next = null; this.fade = 0; this.count = 0; this.part = Array.from({ length: 6 }, () => new Float32Array(B)); }
+    constructor(sr, say) { this.sr = sr; this.say = say; this.keep = { volume: 0.7, sub: 1, format: '5.1', small: 0 }; this.sim = null; this.next = null; this.fade = 0; this.count = 0; this.part = Array.from({ length: 6 }, () => new Float32Array(B)); }
 
     // { plane, set: [[control, value], ...] }: `set` alone goes to the running aircraft
     message(m) {
@@ -8736,7 +8758,7 @@ const PlaneKit = {}, Planes = (() => {
     shell(outO, outO.map(([x], k) => [x, x < -5.7 ? 0.61 : x < -4.8 ? 0.59 : x < -4 ? mix(0.565, 0.54, (x + 4.8) / 0.8) : x < -2.2 ? 0.655 : 0.675]), { fill: 0.17 }, 0.30); pipes([[-4.44, 0.62, 2.6], [-3.66, 0.72, 3.4], [-3.3, 0.73, 2.2], [-1.86, 0.74, 3.0]]);
     // three wide low pressure stages right at the front, no guide vanes before them, then five short high pressure ones: that is the whole compressor
     drum([[-6.06, 0], [-6.02, 0.09], [-5.94, 0.16], [-5.84, 0.205], [-5.58, 0.235], [-5.02, 0.30], [-5.02, 0.12]], low, { fill: 0.17 }, 0.2);
-    [[-5.70, 0.215, 24, 0.27, 0.40], [-5.38, 0.255, 31, 0.21, 0.46], [-5.09, 0.29, 37, 0.17, 0.50]].forEach(([x, r, n, c, t], k) => add(new Mesh().blades({ x, r0: r, r1: 0.60 - k * 0.006, n, c0: c * 0.85, c1: c, t0: t, t1: 1.05, camber: 0.1, nu: 4, nv: 7, id: 0.1 + k * 0.2 }), { turn: low, fill: 0.24 - k * 0.01, weight: 0.75, blur: k ? 0 : 1 }));
+    [[-5.70, 0.215, 21, 0.27, 0.40], [-5.38, 0.255, 31, 0.21, 0.46], [-5.09, 0.29, 37, 0.17, 0.50]].forEach(([x, r, n, c, t], k) => add(new Mesh().blades({ x, r0: r, r1: 0.60 - k * 0.006, n, c0: c * 0.85, c1: c, t0: t, t1: 1.05, camber: 0.1, nu: 4, nv: 7, id: 0.1 + k * 0.2 }), { turn: low, fill: 0.24 - k * 0.01, weight: 0.75, blur: k ? 0 : 1 }));
     [[-5.54, 0.24, 34], [-5.23, 0.275, 40], [-4.93, 0.305, 46]].forEach(([x, r, n], k) => add(new Mesh().blades({ x, r0: r, r1: 0.595, n, c0: 0.09, c1: 0.09, t0: -0.35, t1: -0.25, a0: R0, a1: R1, nv: 3, nu: 3, id: 0.2 + k * 0.1 }), { weight: 0.45, fill: 0.13 }));
     drum([[-4.84, 0.12], [-4.84, 0.31], [-4.10, 0.40], [-4.10, 0.12]], high, {}, 0.35); for (let k = 0; k < 5; k++) { const t = k / 4; row(mix(-4.76, -4.17, t), mix(0.315, 0.40, t), mix(0.565, 0.525, t), 41 + k * 6, 0.09, high); }
     drum([[-5.9, 0.055], [-2.4, 0.055]], low, { fill: 0.24 }, 0.6);
@@ -9863,7 +9885,7 @@ const Output = (() => {
 
   let out = null, id = null, P = null, s = null, ui = {}, picked = 0, auto = null, hold = null, view = null, refs = {}, unwatch = () => {}, trip = null, lastSay = '';
   let turn = 0, hot = false, home = null, ending = false, rest = 0, moved = 0; // newest connection, engines ran before it, place at the stand, being shut down, for how long everything stands still, when the flight buttons last changed
-  let volume = store.get('volume', 0.7), muted = false, sub = store.get('sub', 0), mode = store.get('mode', 'auto');
+  let volume = store.get('volume', 0.7), muted = false, sub = store.get('sub', 0), mode = store.get('mode', 'auto'), small = store.get('small', false);
   const loud = () => muted ? 0 : volume * volume, send = (...set) => out && out.send({ set }), click = kind => send(['click', kind]);
 
   // --- controls: one place that knows every position ---
@@ -9916,6 +9938,7 @@ const Output = (() => {
       if (t !== lastSay) $('#say').textContent = tie(lastSay = t);
     }
     const h = PlaneKit.glides(s) || P.hear(s); if (h !== guide.h) { guide.h = h; $('#hear').textContent = tie(h); }
+    if (document.body.classList.contains('pulling')) { const [b, d] = $('#held').children; if (b.textContent !== $('#say').textContent) b.textContent = $('#say').textContent; if (d.textContent !== $('#hear').textContent) d.textContent = $('#hear').textContent; } // on a phone the text is out of sight while a finger holds the lever
   }
 
   // --- checklist: ticks itself off; a click on a line shows the switch it means ---
@@ -10015,7 +10038,7 @@ const Output = (() => {
     if (L.main && P.gate) { const g = el('div', 'gate'); g.style.setProperty('--at', P.gate); t.append(g); }
     const R = refs[L.c] = Object.assign({}, L, { el: w, set: v => { w.style.setProperty('--v', L.down ? 1 - v : v); k.setAttribute('aria-valuenow', Math.round(v * 100)); w.classList.toggle('ab', !!(L.main && P.gate && v > P.gate + 0.02)); } });
     let grab = null; const at = e => { const r = t.getBoundingClientRect(), y = clamp(1 - (e.clientY - r.top - 14) / (r.height - 28), 0, 1); return L.down ? 1 - y : y; };
-    t.addEventListener('pointerdown', e => { e.preventDefault(); k.focus({ preventScroll: true }); hold = null; t.setPointerCapture(e.pointerId); const v = at(e); grab = Math.abs(v - ui[L.c]) < 0.12 ? ui[L.c] - v : 0; lever(L.c, v + grab, e.shiftKey ? 'one' : 'user'); if (L.main && /\d/.test(L.c)) pick(+L.c.slice(-1) - 1); });
+    t.addEventListener('pointerdown', e => { e.preventDefault(); k.focus({ preventScroll: true }); hold = null; t.setPointerCapture(e.pointerId); document.body.classList.add('pulling'); for (const n of ['pointerup', 'pointercancel']) t.addEventListener(n, () => document.body.classList.remove('pulling'), { once: true }); const v = at(e); grab = Math.abs(v - ui[L.c]) < 0.12 ? ui[L.c] - v : 0; lever(L.c, v + grab, e.shiftKey ? 'one' : 'user'); if (L.main && /\d/.test(L.c)) pick(+L.c.slice(-1) - 1); });
     t.addEventListener('pointermove', e => { if (grab === null) return; let v = at(e) + grab; if (L.main && P.gate && Math.abs(v - P.gate) < 0.022) v = P.gate; lever(L.c, v, e.shiftKey ? 'one' : 'user'); }); for (const n of ['pointerup', 'pointercancel']) t.addEventListener(n, () => { grab = null; });
     k.addEventListener('keydown', e => { const d = { ArrowUp: 0.04, ArrowRight: 0.04, ArrowDown: -0.04, ArrowLeft: -0.04, PageUp: 0.2, PageDown: -0.2 }[e.key]; if (d === undefined && e.key !== 'Home' && e.key !== 'End') return; e.preventDefault(); e.stopPropagation(); let v = e.key === 'Home' ? 0 : e.key === 'End' ? 1 : ui[L.c] + (L.down ? -d : d) * (L.stops ? 6 : 1); lever(L.c, v, e.shiftKey ? 'one' : 'user'); });
     ui[L.c] = L.at || 0; R.set(ui[L.c]); return w;
@@ -10038,7 +10061,7 @@ const Output = (() => {
 
   // --- sound ---
   const heard = m => { if (m.state && m.id === id && P) { const dt = s ? clamp(m.state.t - s.t, 0, 0.2) : 0; s = m.state; tick(dt); } else if (m.trouble) note('The sound stumbled and was restarted.'); else if (m.dead) { $('#route').textContent = 'The sound stopped. Press "Reconnect".'; $('#nosound').hidden = false; $('#nosound').textContent = 'The sound stopped. Open "Sound" and press "Reconnect".'; } };
-  const levels = () => send(['volume', loud()], ['sub', out && out.mode === '5.1' ? Math.pow(10, sub / 20) : 1]);
+  const levels = () => send(['volume', loud()], ['sub', out && out.mode === '5.1' ? Math.pow(10, sub / 20) : 1], ['small', small ? 1 : 0]);
   async function connect() {
     // opening can take a while; if it was asked for again meanwhile, only the newest one counts
     const me = ++turn; if (out) { unwatch(); out.close(); out = null; } s = null; $('#route').textContent = $('#say').textContent = 'Waking up the speakers.'; let o, why = '';
@@ -10057,7 +10080,7 @@ const Output = (() => {
   const other = () => { const real = out && out.ctx && Output.meant(mode, out.max); if (real && real !== '5.1' && out.mode !== '5.1') { out.mode = real; send(['format', real]); about(); } else reconnect(); };
   const about = () => {
     const real = { '5.1': '5.1 surround', stereo: 'Stereo', headphones: 'Headphones', silent: 'Silent' }[out.mode]; $('#mode').textContent = real; $('#route').textContent = out.ctx ? `Playing ${real.toLowerCase()} at ${out.ctx.sampleRate / 1000} kHz. Your device offers ${out.max} channels.` + (out.max < 6 ? ' For 5.1, Windows has to know your speakers as 5.1.' : '') : 'No sound device in use.'; $('#route').title = out.kind;
-    document.querySelectorAll('[name=out]').forEach(r => { r.checked = r.value === mode; }); $('#subrow').hidden = out.mode !== '5.1'; $('#speakers').classList.toggle('two', out.mode !== '5.1');
+    document.querySelectorAll('[name=out]').forEach(r => { r.checked = r.value === mode; }); $('#subrow').hidden = out.mode !== '5.1'; $('#smallrow').hidden = out.mode !== 'stereo'; $('#speakers').classList.toggle('two', out.mode !== '5.1');
   };
 
   // --- hangar ---
@@ -10102,7 +10125,7 @@ const Output = (() => {
     hangar(); const want = location.hash.split(/[^a-z0-9]+/).find(k => k && Object.hasOwn(Planes, k)); load(want ? want : store.get('plane', 'b1b') in Planes ? store.get('plane', 'b1b') : 'b1b');
     $('#power').addEventListener('click', begin); addEventListener('keydown', e => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ') && !$('#gate').classList.contains('gone')) { e.preventDefault(); begin(); } }); $('#auto').addEventListener('click', calm(() => auto ? stopAuto() : startAuto())); $('#skip').addEventListener('click', () => { click('button'); skip(); }); $('#takeoff').addEventListener('click', calm(() => { click('button'); fly('take'); })); $('#flyby').addEventListener('click', calm(() => { click('button'); fly('fly'); })); $('#return').addEventListener('click', calm(() => { click('button'); land(); })); $('#fold').addEventListener('click', () => { openList(!listOpen); store.set('list', listOpen); });
     for (const d of dialogs) { document.querySelectorAll(`[data-open=${d}]`).forEach(b => b.addEventListener('click', calm(() => open(d)))); $('#' + d).addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(); if (e.target === e.currentTarget && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) close(); }); } document.querySelectorAll('.shut').forEach(b => b.addEventListener('click', close));
-    $('#volume').value = volume; $('#volume').addEventListener('input', e => { volume = +e.target.value; muted = false; store.set('volume', volume); mute(); }); $('#mute').addEventListener('click', () => { muted = !muted; mute(); }); $('#sub').value = sub; const db = () => { $('#subdb').textContent = (sub > 0 ? '+' : '') + sub + ' dB'; }; db(); $('#sub').addEventListener('input', e => { sub = +e.target.value; store.set('sub', sub); db(); levels(); });
+    $('#volume').value = volume; $('#volume').addEventListener('input', e => { volume = +e.target.value; muted = false; store.set('volume', volume); mute(); }); $('#mute').addEventListener('click', () => { muted = !muted; mute(); }); $('#sub').value = sub; const db = () => { $('#subdb').textContent = (sub > 0 ? '+' : '') + sub + ' dB'; }; db(); $('#small').checked = small; $('#small').addEventListener('change', e => { small = e.target.checked; store.set('small', small); levels(); }); $('#sub').addEventListener('input', e => { sub = +e.target.value; store.set('sub', sub); db(); levels(); });
     document.querySelectorAll('[name=out]').forEach(r => r.addEventListener('change', () => { mode = r.value; store.set('mode', mode); other(); })); $('#again').addEventListener('click', reconnect);
     $('#test').addEventListener('click', async e => { if (!out || !out.ctx) return; const b = e.currentTarget; b.disabled = true; send(['volume', 0]); const name = { L: 'Front left', C: 'Centre', R: 'Front right', SR: 'Rear right', SL: 'Rear left', LFE: 'Subwoofer' }; try { await Output.speakerTest(out, n => { b.textContent = n ? name[n] : 'Test speakers'; document.querySelectorAll('#speakers i').forEach(i => i.classList.toggle('now', i.dataset.n === n)); }); } finally { b.disabled = false; levels(); } });
     // after a mouse click the keys belong to the engines again

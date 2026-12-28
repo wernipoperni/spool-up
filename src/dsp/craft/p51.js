@@ -11,7 +11,7 @@
   // a duct of 2 m. Also estimated: exhaust pipes 30 cm, all noises of pump, primer and starter, the exact path of the dive.
   const V1650 = {
     bore: 0.1372, stroke: 0.1524, rod: 0.256, cr: 6.0, rated: 3000, governor: [1600, 3000], order: Piston.vee('1A 6B 4A 3B 2A 5B 6A 1B 3A 4B 5A 2B', 0.155),
-    stub: [0.30, 0.312, 0.291, 0.305, 0.318, 0.296, 0.309, 0.287, 0.302, 0.315, 0.293, 0.307], crack: [0.9, 5.4], treble: [6200, 9200], deep: [150, 0.8],
+    stub: [0.30, 0.312, 0.291, 0.305, 0.318, 0.296, 0.309, 0.287, 0.302, 0.315, 0.293, 0.307], crack: [0.9, 5.4], treble: [6200, 9200], deep: [150, 0.8], torn: [4, 1700, 2300], // colour of a fly-by: freesound.org 161121, 437787, 143561
     blower: { max: 2.27, ratio: 5.8 }, prop: { blades: 4, diameter: 3.40, ratio: 0.479 }, // behind the open throttle 2.066 bar are left, 61 inches of mercury
     // it labours over every compression; once the engine is faster than the motor, a clutch lets go
     starter: { speed: 11.5 },

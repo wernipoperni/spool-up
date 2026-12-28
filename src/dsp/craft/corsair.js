@@ -14,7 +14,7 @@
   const PIPES = [[1, 0.25, 1.75], [1, 0.05, 1.25], [1, -0.15, 0.80], [0, -0.15, 0.86], [0, 0.05, 1.34], [0, 0.25, 1.62]]; // side, metres forward, length: the upper ones have the longer way down
   const WASP = {
     bore: 0.146, stroke: 0.1524, rod: 0.30, cr: 6.65, rated: 2700, governor: [1200, 2700], order: Piston.radial(18, (cyl, clock) => [0, Math.floor(clock * 6 + 1e-6) % 6]),
-    stub: i => 0.36 + 0.055 * (i * 7 % 9), collectors: PIPES.map(([side, at, length]) => ({ side, at, length, area: 0.0042 })), treble: [3700, 5600], deep: [110, 0.9], crack: [2.2, 5.2], rough: 1.7, valves: 18, pop: 1.2, leak: 0.0172, inertia: 13, light: [20, 420, 0.6], // it takes its time until all eighteen have caught
+    stub: i => 0.36 + 0.055 * (i * 7 % 9), collectors: PIPES.map(([side, at, length]) => ({ side, at, length, area: 0.0042 })), treble: [3700, 5600], deep: [110, 0.9], crack: [2.2, 5.2], torn: [10, 1100, 1300, 0.7], rough: 1.7, valves: 18, pop: 1.2, leak: 0.0172, inertia: 13, light: [20, 420, 0.6], // it takes its time until all eighteen have caught
    
     prop: { blades: 3, diameter: 4.06, ratio: 0.5, rate: 0.45 }, gears: [[33, 0.008, 0.14, 1], [66, 0.004, 0.14, 1], [18, 0.007, 0.12, 0]],
     metal: [830, 1420, 2260, 3350, 5100], // finned cylinders standing free ring lower and longer than one block

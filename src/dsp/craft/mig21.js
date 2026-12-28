@@ -7,12 +7,12 @@
   // emergency mode, compressor at 106 % and a second fuel pump there, 4.6 m long: Wikipedia (Tumansky R-25). From general knowledge of the R-11/R-13
   // family, not looked up: 11,150 and 11,400 rpm, idle near 50 % N2, starter-generator that climbs in steps from 24 to 48 volts, two igniter flames ahead
   // of the main ring, cone moving from Mach 1.5 on, three minutes of emergency power. Exhaust 600 and 1,020 m/s worked out from thrust and about 68 kg of
-  // air a second. Estimated, nothing published: blade counts, 0.77 m compressor face, light-up at 12 %, starter out at 34 %, its pitch, the three steps of the cone.
+  // air a second. Rotor blades seen from outside: 21, the R-13 had 24 (mig-21.de). Estimated, nothing published: the other blade counts, 0.77 m compressor face, light-up at 12 %, starter out at 34 %, its pitch, the three steps of the cone.
   const R25 = {
     rpm1: 11150, rpm2: 11400, idle2: 0.50, max1: 1.0, max2: 1.0,
     map: [[0, 0], [0.12, 0.03], [0.25, 0.10], [0.40, 0.23], [0.50, 0.34], [0.62, 0.48], [0.75, 0.67], [0.87, 0.85], [1.0, 1.0], [1.03, 1.06]],
     // a straight duct without guide vanes: the shocks of the first stage come out almost as they are, a dry rasp on the low shaft tones
-    fan: { blades: 24, dia: 0.77, blades2: 31, grow: 0.95, orders: (k, r) => k >= 24 ? (k % 24 ? -18 : -5) : -12 + 11 * Math.max(Math.exp(-Math.pow(Math.log2(k / 3.2) / 0.5, 2)) * 0.8, Math.exp(-Math.pow(Math.log2(k / 7.5) / 0.4, 2)), Math.exp(-Math.pow(Math.log2(k / 14) / 0.3, 2)) * 0.9) + r.next() * 6 },
+    fan: { blades: 21, dia: 0.77, blades2: 31, grow: 0.95, orders: (k, r) => k >= 21 ? (k % 21 ? -18 : -5) : -12 + 11 * Math.max(Math.exp(-Math.pow(Math.log2(k / 3.2) / 0.5, 2)) * 0.8, Math.exp(-Math.pow(Math.log2(k / 7.5) / 0.4, 2)), Math.exp(-Math.pow(Math.log2(k / 14) / 0.3, 2)) * 0.9) + r.next() * 6 },
     booster: 0, core: { blades: [41, 53], mix: [1, 0.6] }, turbine: [58, 71], gear: 23, clatter: 3,
     starter: { ratio: 3, blades: 7, teeth: 19 }, motor: 0.06, motorTau: 5.0, cutout: 0.34, minFuel: 0.12, lightDelay: 1.0,
     spool: 0.034, accel: 0.120, decel: 0.135, leverCurve: 0.75, fanLag: 0.30, coast: 5, drag: 0.115, egt: [390, 680],
@@ -126,7 +126,7 @@
         back[0] = v[0] * rip * (1 - 0.15 * extra); back[1] = v[1] * rip * rip * (1 - 0.35 * extra); back[5] = v[5] * (1 + 0.20 * a * loud); back[6] = v[6] + 0.05 * lit;
         thump.add(O, len); thump2.add(O, len); crack.add(O, len); spit[0].add(O, len); spit[1].add(O, len);
         const g = 0.020 * Math.pow(x, 2.4) * e.heat * (1 + 0.5 * e.ab); shaft[0].add(O, f1, g * 0.6, 0.6, len); shaft[1].add(O, f1 * 2, g * 0.6, 0.7, len); shaft[2].add(O, f2 + f1, g * 0.5, 0.75, len);
-        const q = 0.017 * Math.pow(x, 0.8) * idle; skirt[0].add(I, f1 * 24, q, 0.97, len); skirt[1].add(I, f1 * 31, q * 0.7, 0.97, len);
+        const q = 0.017 * Math.pow(x, 0.8) * idle; skirt[0].add(I, f1 * 21, q, 0.97, len); skirt[1].add(I, f1 * 31, q * 0.7, 0.97, len);
         // The intake in the nose: a pipe as long as the fuselage that howls with the air rushing into it. The cone narrows the mouth and lifts the note.
         const y = sway.step(), h0 = (150 + 235 * Math.pow(x, 0.8)) * (1 + 0.012 * y) * (1 + 0.13 * cone), hw = 0.0135 * smooth(0.10, 0.32, x) * (1 - 0.35 * smooth(0.6, 1, x)) * (0.5 + 0.5 * e.heat) * Math.exp(0.16 * y) * (1 + 0.35 * cone);
         sing[0].add(I, h0, hw * 0.62, 0.62, len); sing[1].add(I, h0 * 2.03, hw * 0.50, 0.68, len); sing[2].add(I, h0 * 3.11, hw * 0.28, 0.75, len);
@@ -137,7 +137,7 @@
         relay.add(G, len); step2.add(G, len); pop.add(tail.buf, len); pop2.add(tail.buf, len); land.add(gear.buf, len); joint.add(gear.buf, len);
         const speed = s.fly ? s.fly.f.speed : s.speed, flow = s.fly ? speed / 116 : speed / 85, ear = 0.35 + 0.65 * live, run = e.running ? 1 : 0;
         if ((count++ & 7) === 0) {
-          const t = f1 * 24, c = f2 * 41, V = v[1] * (0.4 + 0.6 * loud);
+          const t = f1 * 21, c = f2 * 41, V = v[1] * (0.4 + 0.6 * loud);
           duct.shape(f => hw * 1.5 * (hill(f, h0, 14) + 0.85 * hill(f, h0 * 2.03, 14) + 0.55 * hill(f, h0 * 3.11, 14)) + 0.05 * hw * hill(f, 900, 0.2));
           breath.shape(f => 0.032 * idle * Math.pow(x, 0.7) * (hill(f, t, 5) + 0.7 * hill(f, t * 1.29, 6) + 0.6 * hill(f, c, 5)));
           rasp.shape(f => 0.19 * V * hill(f, 1900 - 500 * lit, 0.30)); // the dry tearing on top of the roar

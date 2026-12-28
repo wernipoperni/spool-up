@@ -1,5 +1,6 @@
 // Supermarine Spitfire IX with the Rolls-Royce Merlin 66: V-12, 27 litres, twelve single stubs, four-blade
 // propeller geared down to 0.477. The engine itself is worked out in piston.js.
+// Colour of a fly-by between 800 Hz and 4 kHz: six recordings of flying Spitfires (freesound.org 142901, 142902, 170477, 42968, 33370, 276550).
 (F => {
   'use strict';
   const { clamp, mix, Emitter, Piston } = F;
@@ -7,7 +8,7 @@
   const MERLIN = {
     bore: 0.1372, stroke: 0.1524, rod: 0.256, cr: 6.0, rated: 3000, governor: [1800, 3000], order: Piston.vee(ORDER, 0.155),
     stub: ORDER.split(' ').map(c => (26 + (parseInt(c) * 7 + (c.endsWith('B') ? 3 : 0)) % 6) / 75), // 35 to 41 cm, never all alike
-    prop: { blades: 4, diameter: 3.28, ratio: 0.477 },
+    prop: { blades: 4, diameter: 3.28, ratio: 0.477 }, torn: [4, 1700, 2300],
   };
 
   F.planes.spitfire = sim => {

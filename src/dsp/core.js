@@ -308,15 +308,15 @@
       this.dec = new Decorrelate(sr);
       this.field = new Room(sr, [61, 73, 89, 101, 127, 149, 173, 197], 2.4, 1500);
       this.hull = new Room(sr, [5.3, 6.7, 7.9, 9.7, 11.3, 13.1, 15.1, 17.9], 0.22, 3500);
-      this.lf = [new SVF().set(sr, 95, 0.54), new SVF().set(sr, 95, 1.31), new SVF().set(sr, 17, 0.707)];
+      this.lf = [new SVF().set(sr, 95, 0.54), new SVF().set(sr, 95, 1.31), new SVF().set(sr, 17, 0.707)]; this.lo = new OnePole().set(sr, 70); // two speakers: the steep filter turns the wave over near 95 Hz and would take bass away when it is mixed back in
       this.env = 0; this.comp = 1; this.look = [0, 1, 2, 3, 4, 5].map(() => new Float32Array(B)); this.lim = 1;
-      this.meter = new Float64Array(6); this.head = null;
+      this.meter = new Float64Array(6); this.head = null; this.small = opt.small ? 1 : 0; // small = the speakers of a laptop or a phone
     }
 
     control(name, v) {
       if (name === 'view') { if (this.views[v]) this.next = v !== this.view || this.home || this.fly ? v : null; }
       else if (name === 'format') { if (this.t < 0.05) this.format = v; else this.turnTo = v; } // while it sounds, the change hides in a short dip
-      else if (name === 'volume') this.volume = v; else if (name === 'sub') this.sub = v;
+      else if (name === 'volume') this.volume = v; else if (name === 'sub') this.sub = v; else if (name === 'small') this.small = v ? 1 : 0;
       else if (name === 'click') this.panel.hit(v);
       else if (name === 'flyby') { if (!this.fly) { this.next = 'flyby'; this.path = v && v.speed ? v : null; } } // 1 = as the aircraft likes it, or { speed in m/s, height in m }
       else if (name === 'takeoff') { if (this.motion === 'stand' && !this.fly) this.motion = 'roll'; }
@@ -406,7 +406,7 @@
         const w = this.wide[j]; room.run(this.wet[j] * wg);
         D[0][j] += this.dec.run(0, w) * 0.5 + rv[0] * 0.5; D[1][j] += this.dec.run(1, w) * 0.5 + rv[1] * 0.5; D[2][j] += this.dec.run(2, w) * 0.3 + rv[2] * 0.22;
         D[4][j] += this.dec.run(3, w) * 0.5 + rv[3] * 0.62; D[5][j] += this.dec.run(4, w) * 0.5 + rv[4] * 0.62;
-        const l = this.lf[1].run(this.lf[0].run(D[3][j])); this.lf[2].run(l); this.subNow += (this.sub - this.subNow) * 0.001; D[3][j] = this.lf[2].hp * this.subNow;
+        const l = this.format === '5.1' ? this.lf[1].run(this.lf[0].run(D[3][j])) : this.lo.run(D[3][j]); this.lf[2].run(l); this.subNow += (this.sub - this.subNow) * 0.001; D[3][j] = this.lf[2].hp * this.subNow;
       }
       this.master(out, f0);
       if (this.next && this.fade <= 0) this.switchView();
@@ -560,6 +560,16 @@
           L[j] = (L[j] + xr + c + s + nx * 0.85 + yr) * 0.8; R[j] = (R[j] + xl + c + s + ny * 0.85 + yl) * 0.8;
         }
       } else for (let j = 0; j < B; j++) { const c = C[j] * 0.707 + S[j] * 0.45; L[j] = (L[j] + c + X[j] * 0.75) * 0.85; R[j] = (R[j] + c + Y[j] * 0.75) * 0.85; }
+      if (this.small && this.format === 'stereo') this.laptop(L, R);
+    }
+
+    // Small speakers swallow everything below 200 Hz, and with it most of an idling piston engine. The deep part is left out, and what is
+    // lost in level is given back to the rest, 9 dB at most. Jets have little down there, so nothing changes for them.
+    laptop(L, R) {
+      const q = this.tiny || (this.tiny = { l: [0, 1].map(k => new SVF().set(this.sr, 220, [0.54, 1.31][k])), r: [0, 1].map(k => new SVF().set(this.sr, 220, [0.54, 1.31][k])), all: 1e-9, top: 1e-9, g: 1 }); let a = 0, b = 0;
+      for (let j = 0; j < B; j++) { a += L[j] * L[j] + R[j] * R[j]; q.l[0].run(L[j]); q.l[1].run(q.l[0].hp); q.r[0].run(R[j]); q.r[1].run(q.r[0].hp); L[j] = q.l[1].hp; R[j] = q.r[1].hp; b += L[j] * L[j] + R[j] * R[j]; }
+      const k = 1 - Math.exp(-B / this.sr / 0.5); q.all += k * (a / B - q.all); q.top += k * (b / B - q.top);
+      const g0 = q.g, g1 = q.g = clamp(Math.sqrt((q.all + 1e-12) / (q.top + 1e-12)), 1, 2.82); for (let j = 0; j < B; j++) { const g = g0 + (g1 - g0) * j / B; L[j] *= g; R[j] *= g; }
     }
   }
 
