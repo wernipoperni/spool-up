@@ -1,7 +1,7 @@
 // Aerospatiale/BAC Concorde: four Rolls-Royce/Snecma Olympus 593 Mk 610 with reheat, in two pairs under the wing.
 (F => {
   'use strict';
-  const { clamp, mix, smooth, lerp, Rng, Wander, SVF, NoiseBank, Tone, Lobe, LARGE, Emitter, Turbofan, Burst, roarOf } = F;
+  const { clamp, mix, smooth, lerp, Rng, Wander, SVF, NoiseBank, Tone, Lobe, LARGE, Emitter, Turbofan, Burst, roarOf, drowned } = F;
 
   // Sources: heritageconcorde.com (7 + 7 compressor stages, one turbine each, 1.212 m, 4.04 m; reheat with one spray ring and one
   // flame holder, lights above 81 % N1; engine 4 held at 88 % N1 until 60 knots; visor and nose 0 / 5 / 12.5 degrees), Wikipedia (186 kg/s,
@@ -74,7 +74,7 @@
   }
 
   F.planes.concorde = sim => {
-    const sr = sim.sr, rng = new Rng(207), wayOut = roarOf(143, 14), E = o => new Emitter(sr, o), Y = [5.8, 4.1, -4.1, -5.8]; // 1 to 4, from the left wing to the right
+    const sr = sim.sr, rng = new Rng(207), wayOut = roarOf(143, 14, OLYMPUS), E = o => new Emitter(sr, o), Y = [5.8, 4.1, -4.1, -5.8]; // 1 to 4, from the left wing to the right
     const eng = Y.map((y, i) => new Turbofan(sim, Object.assign({}, OLYMPUS, { rpm1: 6500 + [0, 19, -14, 8][i], rpm2: 8530 + [0, -23, 17, 9][i], spool: 0.034 * (1 + [0, 0.04, -0.04, 0.02][i]), howl: Object.assign({}, OLYMPUS.howl, { pitch: OLYMPUS.howl.pitch.map(([a, b]) => [a, b * [1, 1.013, 0.99, 1.021][i]]) }) })));
     const cart = new Cart(sim), inletDir = x => 0.17 + 0.83 * smooth(-0.35, 0.5, x), nozzleDir = x => 0.55 - 0.45 * x;
     // seat over the front of the wing, the engines behind and below; the cockpit is 35 m in front of them
@@ -82,9 +82,9 @@
     const em = [], jets = [];
     for (const y of Y) {
       const s = Math.sign(y);
-      em.push(E({ name: 'inlet', pos: [4, y, 2.6], size: 1.8, lfe: 0.04, wet: 0.16, dir: inletDir, inside: seat(0.34, 900, 2.0 * s, 0.40, 0.05) }),
+      em.push(E({ name: 'inlet', pos: [4, y, 2.6], size: 1.8, lfe: 0.04, wet: 0.16, dir: drowned(inletDir, eng[Y.indexOf(y)], 11), inside: seat(0.34, 900, 2.0 * s, 0.40, 0.05) }),
         E({ name: 'nozzle', pos: [-10.5, y, 2.7], size: 1.3, lfe: 0.20, wet: 0.18, dir: nozzleDir, inside: seat(0.40, 460, 2.6 * s, 0.50, 0.30) }));
-      jets.push({ pos: [-18, y * 1.1, 2.8], size: 8, lfe: 0.38, wet: 0.28, big: wayOut.big, fine: wayOut.fine, inside: seat(0.42, 300, 2.8 * s, 0.75, 0.45) });
+      jets.push({ pos: [-18, y * 1.1, 2.8], size: 8, lfe: 0.38, wet: 0.28, big: wayOut.big, fine: wayOut.fine, split: wayOut.split, inside: seat(0.42, 300, 2.8 * s, 0.75, 0.45) });
     }
     const hose = E({ name: 'air cart', pos: [15, 10, 1.3], size: 2.5, lfe: 0.10, wet: 0.2, dir: () => 1, inside: { cabin: { g: 0.18, lp: 420, az: 0.9, spread: 0.4, lfe: 0.1 }, cockpit: { g: 0.14, lp: 420, az: 2.7, spread: 0.4, lfe: 0.1 } } });
     const air = E({ name: 'airframe', pos: [10, 0, 4], size: 26, lfe: 0.12, wet: 0.1, dir: () => 1, inside: { cabin: { g: 0.9, lp: 1500, az: 0, spread: 1 }, cockpit: { g: 1.4, lp: 3600, az: 0, spread: 0.9 } } });
@@ -112,8 +112,8 @@
       emitters: em, jets, firstView: 'beside', engines: eng, apu: cart,
       flyby: { from: 1150, to: 1900, speed: 145, height: 85, side: 0, slant: 0.15, climb: 0.11, ref: 75 },
       views: {
-        beside: { trim: 3.5, at: [-13, 27, 0], ref: 25, facing: -Math.PI / 2 },
-        front: { trim: -2.5, at: [29, 9, 0], ref: 29, facing: Math.PI },
+        beside: { trim: 3.5, lift: 1.5, at: [-13, 27, 0], ref: 25, facing: -Math.PI / 2 },
+        front: { trim: -2.5, lift: 6, at: [29, 9, 0], ref: 29, facing: Math.PI },
         behind: { at: [-88, 34, 0], ref: 52, facing: -0.42 },
         cabin: { inside: true }, cockpit: { inside: true },
         runway: { at: [430, 65, 0], ref: 65, fall: 1.15, facing: -Math.PI / 2 }, flyby: { fall: 0.85 },

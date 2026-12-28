@@ -2,6 +2,7 @@
  "dsp": [
   "dsp/core.js",
   "dsp/turbofan.js",
+  "dsp/j79.js",
   "dsp/piston.js",
   "dsp/merlin.js",
   "dsp/b777.js",

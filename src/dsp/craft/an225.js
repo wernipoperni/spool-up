@@ -1,7 +1,7 @@
 // Antonov An-225 Mriya: six three-shaft Progress D-18T, two APUs in the wheel fairings, 32 wheels, and a cargo hold like a hall.
 (F => {
   'use strict';
-  const { TAU, clamp, mix, smooth, Rng, Wander, SVF, NoiseBank, Tone, Lobe, LARGE, Room, Emitter, Turbofan, Apu, Burst, lerp, roarOf } = F;
+  const { TAU, clamp, mix, smooth, Rng, Wander, SVF, NoiseBank, Tone, Lobe, LARGE, FINE, Room, Emitter, Turbofan, Apu, Burst, lerp, roarOf } = F;
 
   // Sources: buran-energia.com, engine pages (three shafts, 1 fan + 7 + 7 compressor stages, 1 + 1 + 4 turbine stages, bypass 5.6, air starter
   // on the gearbox of the high-pressure shaft, air from APU, ground or a running engine); Wikipedia D-18T (fan 2.33 m, 1,600 K before
@@ -20,7 +20,7 @@
     starter: { ratio: 6.8, blades: 13, teeth: 27 }, motor: 0.27, motorTau: 6.0, cutout: 0.50, minFuel: 0.18, lightDelay: 1.7,
     spool: 0.0235, accel: 0.095, decel: 0.080, leverCurve: 0.66, fanLag: 0.65, coast: 8, drag: 0.080, egt: [440, 860],
     jet: { speed: 345, peak: [47, 52], hump: [0.75, 0.75], peak2: 128, finePeak: 230, shift: [0.03, 0.03] },
-    lv: { fan: 0.055, buzz: 0.072, booster: 0, core: 0.010, shaft: 0.010, inlet: 0.045, starter: 0.022, growl: 0.036, fine: 0.056, jet: 0.076, turbine: 0.020, light: 0.075, abBang: 0, howl: 0, siren: 0.0128, stall: 0.120, boom: 0.050 },
+    lv: { fan: 0.055, buzz: 0.072, booster: 0, core: 0.010, shaft: 0.010, inlet: 0.045, starter: 0.022, growl: 0.036, fine: 0.056, jet: 0.076, turbine: 0.020, light: 0.075, abBang: 0, howl: 0, siren: 0.0128, stall: 0.120, boom: 0.050, ahead: 0.46, wash: 0.080 }, // ahead: share of the shaft tones that gets out to the front
   };
   const MID = { rpm: 5900, blades: [37, 45], map: [[0, 0], [0.12, 0.05], [0.25, 0.13], [0.45, 0.30], [0.70, 0.53], [0.85, 0.77], [1.0, 1.0]] };
 
@@ -43,15 +43,17 @@
   // Six of them, never quite in tune with each other, are the siren.
   class ThreeShafts extends Turbofan {
     constructor(sim, o) {
-      super(sim, o); const sr = this.sr, r = this.rng; for (const k in this) if (Array.isArray(this[k]) && this[k][0] instanceof Tone) this[k] = this[k].map(() => new Quick(sr, r));
+      super(sim, Object.assign({}, o, { lv: Object.assign({}, o.lv) })); const sr = this.sr, r = this.rng; for (const k in this) if (Array.isArray(this[k]) && this[k][0] instanceof Tone) this[k] = this[k].map(() => new Quick(sr, r));
       const [, a, b, c] = this.saw; this.saw = [a, b, b, c]; // the howl of the shaft tones sets in early, not the bare blade tone first
       this.nm = 0; this.strain = 0; this.song = [0, 1, 2, 3, 4, 5].map(() => new Quick(sr, r)); this.aft = [new Quick(sr, r), new Quick(sr, r)];
       this.wave = Math.abs(r.next()); this.beat = 0; this.sway = new Wander(r, sr, 1.6); this.swell = [0, 1, 2].map(k => new Wander(r, sr, 0.35 + 0.2 * k)); this.lump = new Lobe(sr, r, LARGE, 0.05, 0.4); this.tmp = new Float32Array(F.B);
-      const own = new Rng(1 + this.wave * 1e6 | 0); this.boom = [0, 1, 2, 3, 4, 5].map(() => new Quick(sr, own));
+      const own = new Rng(1 + this.wave * 1e6 | 0); this.boom = [0, 1, 2, 3, 4, 5].map(() => new Quick(sr, own)); this.wash = new Lobe(sr, new Rng(7 + this.wave * 1e6 | 0), FINE, 0.05, 0.5); this.buzzing = o.lv.buzz; this.front = 1;
     }
     warm() { super.warm(); this.nm = lerp(MID.map, this.n2); }
     settle() { super.settle(); if (this.running) this.nm = lerp(MID.map, this.n2); }
     step(dt, sim) {
+      // In a film of a take-off the tones of the coming aircraft stand 9 to 18 dB above the rush around them, not more. Inside nothing changes.
+      const V = sim.views[sim.view], out = !(V && V.inside); this.front = out ? this.o.lv.ahead : 1; this.o.lv.buzz = this.buzzing * this.front; this.rush = out ? this.o.lv.wash : 0;
       super.step(dt, sim); const want = lerp(MID.map, this.n2) * (this.lit ? 1 : 0.75); this.nm += (want - this.nm) * dt / (want > this.nm ? 0.55 : mix(5, 0.7, smooth(0.15, 0.5, this.nm)));
       this.strain += ((this.lit && this.n2 < this.o.idle2 * 0.95 ? 1 : 0) - this.strain) * dt / 1.8; // below idle the blades fight the air: louder than ever after
       this.wave = (this.wave + dt * (0.21 + 0.03 * this.sway.step())) % 1; // the governor hunts a little, every engine at its own pace
@@ -66,7 +68,8 @@
         this.aft[0].add(nozzle, fan, g * 0.42, 0.45, len); this.aft[1].add(nozzle, Math.abs(a - fan), g * 0.26, 0.5, len);
       }
       const hum = o.lv.boom * Math.pow(smooth(0.15, 1, this.n1), 1.2);
-      [1, 0.55, 0.22].forEach((q, k) => { this.boom[k].add(nozzle, 252 * (k + 1) * this.n1 * o.rpm1 / D18.rpm1, hum * q, 0.16, len); this.boom[k + 3].add(inlet, 252 * (k + 1) * this.n1 * o.rpm1 / D18.rpm1, hum * q * 1.1, 0.16, len); });
+      [1, 0.55, 0.22].forEach((q, k) => { this.boom[k].add(nozzle, 252 * (k + 1) * this.n1 * o.rpm1 / D18.rpm1, hum * q, 0.16, len); this.boom[k + 3].add(inlet, 252 * (k + 1) * this.n1 * o.rpm1 / D18.rpm1, hum * q * 1.1 * this.front, 0.16, len); });
+      if (this.rush) this.wash.add(inlet, 700, this.rush * Math.pow(smooth(0.35, 1, this.n1), 1.2), 0.14);
       // while it crawls up to idle the middle compressor chokes and breathes in turns: a throaty flutter, about half as fast as the shaft
       const s = o.lv.stall * this.heat * smooth(0.22, 0.30, this.n2) * (1 - smooth(0.52, 0.64, this.n2)) * (this.lit ? 1 : 0);
       if (s > 1e-5 || this.lump.g > 1e-7) { const t = this.tmp; t.fill(0); this.lump.add(t, 66 + 60 * this.n2, s, 0.2); const w = clamp(fm * 0.47, 3, 30) / this.sr; for (let j = 0; j < len; j++) { this.beat += w; if (this.beat >= 1) this.beat -= 1; const c = 0.5 + 0.5 * Math.sin(this.beat * TAU); nozzle[j] += t[j] * (0.25 + 1.5 * c * c); } }

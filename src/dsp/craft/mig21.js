@@ -1,7 +1,7 @@
 // Mikoyan-Gurevich MiG-21bis: one Tumansky R-25-300, a pure turbojet with afterburner and an emergency afterburner on top, breathing through the nose.
 (F => {
   'use strict';
-  const { clamp, smooth, mix, Rng, Wander, OnePole, Line, NoiseBank, Tone, Emitter, Turbofan, Burst, roarOf } = F;
+  const { clamp, smooth, mix, Rng, Wander, OnePole, Line, NoiseBank, Tone, Emitter, Turbofan, Burst, roarOf, drowned } = F;
 
   // Sources: 3 low and 5 high pressure stages, 10 flame tubes, one turbine stage each, two-stage afterburner, 40.3 kN dry, 69.6 kN lit, 97.1 kN in the
   // emergency mode, compressor at 106 % and a second fuel pump there, 4.6 m long: Wikipedia (Tumansky R-25). From general knowledge of the R-11/R-13
@@ -25,19 +25,19 @@
   const VOLTS = [[0, 0.06], [1.6, 0.17], [6.0, 0.30]]; // seconds after the button, and how fast the starter could turn the core then
 
   F.planes.mig21 = sim => {
-    const sr = sim.sr, rng = new Rng(21), wayOut = roarOf(132), E = o => new Emitter(sr, o), T = () => new Tone(sr, rng), N = (lo, hi, oct = 1.1, q = 1.2) => new NoiseBank(sr, rng, lo, hi, oct, q), hit = () => new Burst(sr, rng), hill = (f, mid, w) => Math.exp(-w * Math.pow(Math.log2(f / mid), 2));
+    const sr = sim.sr, rng = new Rng(21), wayOut = roarOf(132, 15, R25), E = o => new Emitter(sr, o), T = () => new Tone(sr, rng), N = (lo, hi, oct = 1.1, q = 1.2) => new NoiseBank(sr, rng, lo, hi, oct, q), hit = () => new Burst(sr, rng), hill = (f, mid, w) => Math.exp(-w * Math.pow(Math.log2(f / mid), 2));
     const R = Object.assign({}, R25), e = new Turbofan(sim, R);
     const puff = e.valve.hit; e.valve.hit = (level, hz, ...o) => { if (hz < 1000) puff.call(e.valve, level, hz, ...o); }; // an electric starter has no hissing air valve
     const pit = (g, lp, az, spread, lfe) => ({ cockpit: { g, lp, az, spread, lfe, wet: 0.12 } });
     // the air flows around the cockpit on both sides, so the pilot sits inside the howl
-    const inlet = E({ name: 'inlets', pos: [6.7, 0, 1.6], size: 1.2, lfe: 0.06, wet: 0.16, dir: x => 0.09 + 0.91 * smooth(-0.35, 0.6, x), shade: () => 7200, inside: pit(0.60, 1900, 0, 1, 0.06) });
+    const inlet = E({ name: 'inlets', pos: [6.7, 0, 1.6], size: 1.2, lfe: 0.06, wet: 0.16, dir: drowned(x => 0.09 + 0.91 * smooth(-0.35, 0.6, x), e, 14, 1), shade: () => 7200, inside: pit(0.60, 1900, 0, 1, 0.06) });
     const nozzle = E({ name: 'nozzle', pos: [-6.9, 0, 1.6], size: 1.2, lfe: 0.20, wet: 0.18, dir: x => 0.55 - 0.45 * x, inside: pit(0.36, 460, Math.PI, 0.6, 0.3) });
     const belly = E({ name: 'starter', pos: [-2.2, 0, 1.1], size: 1.0, lfe: 0.04, wet: 0.18, dir: () => 1, inside: pit(0.42, 1300, Math.PI, 0.4, 0.05) });
     const tail = E({ name: 'brake chute', pos: [-7.6, 0, 2.3], size: 2, lfe: 0.20, wet: 0.2, dir: () => 1, inside: pit(0.8, 1100, Math.PI, 0.7, 0.3) });
     const gear = E({ name: 'wheels', pos: [-0.6, 0, 0.4], size: 4, lfe: 0.32, wet: 0.14, dir: () => 1, inside: pit(0.8, 900, Math.PI, 0.7, 0.35) });
     const air = E({ name: 'airframe', pos: [0, 0, 2], size: 8, lfe: 0.15, wet: 0.1, dir: () => 1, inside: pit(1.3, 3200, 0, 1, 0.15) });
     const pod = E({ name: 'cockpit', outside: false, inside: pit(1, 9000, 0, 0.9, 0.04) });
-    const back = new Float64Array(8), jets = [{ pos: [-11, 0, 1.7], size: 5, lfe: 0.62, wet: 0.26, big: wayOut.big, fine: wayOut.fine, now: back, inside: pit(0.42, 270, Math.PI, 0.8, 0.45) }];
+    const back = new Float64Array(8), jets = [{ pos: [-11, 0, 1.7], size: 5, lfe: 0.62, wet: 0.26, big: wayOut.big, fine: wayOut.fine, split: wayOut.split, now: back, inside: pit(0.42, 270, Math.PI, 0.8, 0.45) }];
 
     const duct = N(90, 3600, 4, 5), breath = N(500, 7000, 1.6, 2), rasp = N(500, 9000, 1.3), dry = N(300, 12000, 1.2), cool = N(120, 11000), wind = N(30, 9000), roll = N(25, 1200, 1.2), grind = N(110, 5000, 1.6, 1.8), pilotFire = N(90, 2400, 1.4), silk = N(60, 5000, 1.2), skid = N(500, 5000, 2, 3), oil = N(300, 7000, 1.5, 1.6);
     const hum = [T(), T()], pump = [T(), T()], crank = [T(), T(), T(), T()], shaft = [T(), T(), T()], skirt = [T(), T()], sing = [T(), T(), T()], ram = [T(), T()], pipe = [T(), T()];
@@ -56,13 +56,13 @@
       emitters: [inlet, nozzle, belly, tail, gear, air, pod], jets, firstView: 'beside', engines: [e],
       flyby: { from: 1350, to: 1900, speed: 278, height: 35, side: 0, slant: 0.26, climb: 0.13, ref: 66 },
       views: {
-        beside: { trim: 1, at: [-7, 13, 0], ref: 15, facing: -Math.PI / 2 },
-        front: { trim: -3, at: [20, 3.6, 0], ref: 16, facing: Math.PI },
+        beside: { trim: 1, lift: 3, at: [-7, 13, 0], ref: 15, facing: -Math.PI / 2 },
+        front: { trim: -3, lift: 8.5, at: [20, 3.6, 0], ref: 16, facing: Math.PI },
         behind: { at: [-40, 16, 0], ref: 28, facing: -0.44 },
         cockpit: { inside: true },
         runway: { at: [330, 45, 0], ref: 48, fall: 1.15, facing: -Math.PI / 2 }, flyby: { fall: 0.85 },
       },
-      perf: { accel: 9.2, vr: 88, climb: 42, vmax: 350 },
+      perf: { accel: 9.2, vr: 88, climb: 42, vmax: 350, pays: true },
       // climbing costs speed and sinking gives it back; the chute pulls with the square of the speed
       thrust: () => Math.pow(e.n1, 2) * (0.48 + 0.44 * e.ab) - (sim.motion === 'air' ? 9.81 / 9.2 * sim.rise / Math.max(30, sim.speed) : 0) - (out === 1 ? 0.55 * Math.pow(sim.speed / 75, 2) : 0),
       brakes: () => Math.max(brake, out ? 0.3 : 0), // once it is out the pilot leans on the wheels a little, or idle thrust would roll it on forever

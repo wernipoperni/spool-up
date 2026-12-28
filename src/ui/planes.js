@@ -33,13 +33,18 @@ const PlaneKit = {}, Planes = (() => {
     if (t && o.moan && t.n2 > 20 && t.n2 < 63) return 'The moan: the flame ring hums with the air column behind it, only while the engine crawls up to idle.';
     if (t) return 'The low growl is the young flame, the rising whistle is the front stages of the compressor.';
     if (some(s, x => x.starter)) return o.starter;
+    if (e.n1 > o.buzz && o.hidden) return `The blade tips are faster than sound (${o.tip(e.n1)} km/h). On a big fan you’d hear that as a buzz-saw, here the roar of the jet covers it.`;
+    if (e.n1 > o.buzz && o.ahead && s.view !== 'front') return `The blade tips are faster than sound (${o.tip(e.n1)} km/h). Their buzz-saw goes out to the front, back here the roar of the jet covers it.`;
     if (e.n1 > o.buzz) return `Buzz-saw: the blade tips are faster than sound (${o.tip(e.n1)} km/h) and every blade drags its own little sonic boom.`;
     if (lit && e.n1 > 45) return 'The deep roar is the jet mixing with still air behind you, the whine is the blades of the fan.';
     if (lit) return 'Idle: compressor whistle from the front, a soft rumble from the combustor at the back.';
     if (s.apu.on) return o.apu; return 'Cold and dark. Nothing turns.';
   };
 
-  Object.assign(PlaneKit, { pc, all, some, ellipse, up, least, weak, spin, power, FLY, END, fuels, rush, elsewhere, jetHear });
+  // nothing burns, but it flies: the same for all of them
+  const glides = s => (s.fly !== null || s.motion === 'air') && s.glide === undefined && s.rotor === undefined && s.boosters === undefined && s.thunder === undefined && s.engines.every(e => !e.lit && !e.running) ? 'No engine burns now, it glides. What was already on its way still reaches you, then only the rush of the air is left.' : '';
+
+  Object.assign(PlaneKit, { glides, pc, all, some, ellipse, up, least, weak, spin, power, FLY, END, fuels, rush, elsewhere, jetHear });
   return {
     b777: {
       name: 'Boeing 777-300ER', engine: '2 x General Electric GE90-115B', fact: 'The fan alone is 3.25 m across. One engine is as wide as the body of a Boeing 737.',
@@ -97,7 +102,7 @@ const PlaneKit = {}, Planes = (() => {
       ],
       then: [{ do: 'Levers past the orange line', how: ['Push the four levers| at the bottom right| up, past the orange line.', 'Up to the line is normal full power. Above it comes the afterburner: more fuel is sprayed into the hot jet at the back and set on fire. Much more thrust, an enormous thirst, and a crackle like tearing cloth.'], main: 1, done: s => s.engines[0].ab > 0.1 }, { do: 'Takeoff or Fly-by', how: FLY, act: 1 }, { do: 'Shut down: levers back, fuel off', how: END, main: 1, c: fuels(4), end: 1 }],
       idle: 'All four idle. Push the levers past the gate for afterburner.',
-      hear: s => s.sweeping && s.fly === null ? 'The wings move on two screws, each driven by hydraulic motors. The real one takes 52 seconds.' : jetHear(s, { buzz: 72, apu: 'Two small jet engines, one in each engine pair. They turn the gearboxes the starters hang on.', starter: 'The whine is the APU working through gears, the rising whistle is the compressor.', tip: n => rush(n / 100 * 7650 / 60 * Math.PI * 1.14, n / 100) }),
+      hear: s => s.sweeping && s.fly === null ? 'The wings move on two screws, each driven by hydraulic motors. The real one takes 52 seconds.' : jetHear(s, { buzz: 72, ahead: true, apu: 'Two small jet engines, one in each engine pair. They turn the gearboxes the starters hang on.', starter: 'The whine is the APU working through gears, the rising whistle is the compressor.', tip: n => rush(n / 100 * 7650 / 60 * Math.PI * 1.14, n / 100) }),
       dials: [['N1', 'n1', 110, '%', 104.5], ['N2', 'n2', 110, '%'], ['EGT', 'egt', 1000, ' °C']],
       body: [[27, 0], [26.2, 0.45], [23, 1.05], [18, 1.45], [13, 1.9], [8.5, 3], [5, 4.7], [2.6, 6], [-5.5, 6], [-8, 5.7], [-10.2, 5.6], [-10.2, 2.4], [-10.8, 1.7], [-15.8, 6.8], [-17.3, 6.9], [-17.4, 6.4], [-15.4, 0.9], [-17.6, 0.4], [-17.6, 0]],
       wing: { pivot: [0.4, 5.3], pts: [[3.2, 4.4], [-1.0, 20.6], [-1.9, 21], [-2.8, 20.8], [-4.4, 4.6]], from: 0, to: 52.5 },

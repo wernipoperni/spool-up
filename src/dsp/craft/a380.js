@@ -7,7 +7,8 @@
   // 19.2 and 63.4 %); fan with 24 hollow swept blades, 2.96 m, stages 1-5-9-2-6 (enginealliance.com, GE); masters 1 + 2, then 3 + 4, idle
   // N1 21 %, N2 64 %, EGT 370 degrees (FlyByWire A380X start guide); two at a time because the APU is that strong (pilots on PPRuNe).
   // The core is a smaller GE90 core, so its compressor has the same blades. Estimated: booster and turbine blade counts, take-off N1,
-  // speeds for fuel and starter cutout, exhaust speed (from thrust and airflow), pitch of the hum, APU speed.
+  // speeds for fuel and starter cutout, exhaust speed (from thrust and airflow), APU speed.
+  // Hum of the young flame after a film of a Korean Air A380 (same engine) being started: a single line, 83 to 108 Hz within 14 s, then 95 Hz at idle.
   const GP7200 = {
     rpm1: 2467, rpm2: 10998, idle2: 0.64, max1: 1.0, max2: 1.09,
     map: [[0, 0], [0.12, 0.012], [0.25, 0.04], [0.45, 0.105], [0.64, 0.21], [0.78, 0.39], [0.90, 0.63], [1.0, 0.85], [1.09, 1.0]],
@@ -17,8 +18,8 @@
     starter: { ratio: 5.6, blades: 12, teeth: 29 }, motor: 0.27, motorTau: 5.6, cutout: 0.55, minFuel: 0.18, lightDelay: 3.0,
     spool: 0.0205, accel: 0.088, decel: 0.080, leverCurve: 0.62, fanLag: 0.85, coast: 10, drag: 0.075, egt: [375, 880],
     jet: { speed: 300, peak: [31, 33], hump: [1.05, 1.05], peak2: 66, finePeak: 95, shift: [0.0, 0.0] },
-    // the dark hum: slides up without a break and stays at idle, only power covers it
-    howl: { from: 0.18, to: 0.90, pitch: [[0.18, 36], [0.30, 44], [0.45, 55], [0.64, 67], [0.90, 84]], over: [0.75, 1, 0.62, 0.40, 0.16, 0.07] },
+    // the dark hum: slides up, settles a little lower at idle and stays there, only power covers it
+    howl: { from: 0.18, to: 0.90, haze: 0.13, pitch: [[0.18, 68], [0.30, 82], [0.45, 95], [0.59, 108], [0.64, 96], [0.90, 118]], over: [1, 0.10, 0.05, 0.02, 0, 0] },
     lv: { fan: 0.066, buzz: 0.074, booster: 0.013, core: 0.0075, shaft: 0.016, inlet: 0.025, starter: 0.0105, growl: 0.043, fine: 0.020, jet: 0.110, turbine: 0.012, light: 0.145, abBang: 0, howl: 0 /* set in step() */ },
   };
 
@@ -91,7 +92,7 @@
       settle() { this.levers(); for (const e of eng) e.settle(); },
       chime(kind) { ring.push({ t: 0, f: 523 }); if (kind > 1) ring.push({ t: -0.6, f: 415 }); },
       step(dt, s) {
-        this.levers(); eng.forEach((e, i) => { this.fadec(e, i); e.step(dt, s); calm[i] += clamp((e.running ? 1 : 0) - calm[i], -dt / 5, dt / 5); e.o.lv.howl = mix(0.050, 0.023, calm[i]); }); // it hums loudest while it labours up to idle
+        this.levers(); eng.forEach((e, i) => { this.fadec(e, i); e.step(dt, s); calm[i] += clamp((e.running ? 1 : 0) - calm[i], -dt / 5, dt / 5); e.o.lv.howl = mix(0.088, 0.036, calm[i]); }); // it hums loudest while it labours up to idle
         apu.want = 0.2 + 0.4 * eng.filter(e => e.starter).length; apu.step(dt);
         const src = apu.ready || eng.some(e => e.running), busy = eng.some(e => e.starter); // the packs give way while an engine starts
         flow += ((src && bleed && !busy ? 1 : 0) - flow) * dt / (busy ? 0.9 : 3.5); hydN += ((hyd ? 1 : 0) - hydN) * dt * 1.2;

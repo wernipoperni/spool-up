@@ -14,9 +14,10 @@
     starter: { ratio: 7.4, blades: 11, teeth: 31 }, motor: 0.25, motorTau: 5.2, cutout: 0.64, minFuel: 0.20, lightDelay: 2.0,
     spool: 0.0200, accel: 0.098, decel: 0.085, leverCurve: 0.62, fanLag: 0.75, coast: 9, drag: 0.075, egt: [430, 930],
     jet: { speed: 330, peak: [40, 42], hump: [0.80, 0.80], peak2: 97, finePeak: 185, shift: [0.02, 0.02] },
-    // the famous moan at start: climbs, drops by a fifth when the combustor changes flame rings, climbs again
-    howl: { from: 0.20, to: 0.63, pitch: [[0.20, 58], [0.30, 72], [0.40, 98], [0.475, 122], [0.49, 80], [0.56, 112], [0.63, 142]], over: [1, 0.75, 0.55, 0.36, 0.22, 0.13] },
-    lv: { fan: 0.16, buzz: 0.16, booster: 0.030, core: 0.020, shaft: 0.012, inlet: 0.075, starter: 0.016, growl: 0.050, fine: 0.095, jet: 0.120, turbine: 0.026, light: 0.09, abBang: 0, howl: 0.095 },
+    // the famous moan at start, measured in films of three real starts: it sets in with the flame at 110 Hz, one clear line 20 to 30 dB above everything else, climbs
+    // for about 25 seconds to 225 or 235 Hz and makes the whole engine 8 to 11 dB louder; at idle a trace of it stays
+    howl: { from: 0.19, to: 0.66, rest: 0.11, haze: 0.13, cold: 0.02, pitch: [[0.20, 108], [0.25, 114], [0.33, 129], [0.42, 147], [0.50, 161], [0.57, 174], [0.62, 192], [0.66, 224]], over: [1, 0.17, 0.06, 0.02, 0.008, 0] },
+    lv: { fan: 0.16, buzz: 0.16, booster: 0.030, core: 0.020, shaft: 0.012, inlet: 0.075, starter: 0.016, growl: 0.050, fine: 0.095, jet: 0.120, turbine: 0.026, light: 0.09, abBang: 0, howl: 0.23 },
   };
 
   F.planes.b777 = sim => {
@@ -75,7 +76,8 @@
       settle() { for (const e of eng) e.settle(); },
       chime(kind) { ring.push({ t: 0, f: 585 }); if (kind > 1) ring.push({ t: -0.55, f: 495 }); },
       step(dt, s) {
-        eng.forEach((e, i) => { if (e.starter && !this.airSource(i)) e.starter = false; e.step(dt, s); }); apu.want = eng.some(e => e.starter) ? 1 : 0.25; apu.step(dt);
+        GE90.lv.howl = s.view === 'cabin' || s.view === 'cockpit' ? 0.14 : 0.23; eng.forEach((e, i) => { if (e.starter && !this.airSource(i)) e.starter = false; e.step(dt, s); }); // through the wall the start must not be louder than the take-off
+        apu.want = eng.some(e => e.starter) ? 1 : 0.25; apu.step(dt);
         for (const e of eng) if (e.revWant && e.lever > 0.06 && e.rev < 0.02 && e.n1 > 0.5) e.revWant = 0;
         const src = apu.ready || eng.some(e => e.running), busy = eng.some(e => e.starter); // the packs give way while an engine starts
         flow += ((src && bleed && !busy ? 1 : 0) - flow) * dt / (busy ? 0.9 : 3.5); hydN += ((hyd ? 1 : 0) - hydN) * dt * 1.6;

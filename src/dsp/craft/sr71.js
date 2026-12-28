@@ -1,16 +1,17 @@
 // Lockheed SR-71 Blackbird: two Pratt & Whitney J58 with afterburner, and the start carts with their Buick V8s.
 (F => {
   'use strict';
-  const { B, TAU, clamp, mix, smooth, Rng, Wander, OnePole, SVF, NoiseBank, Steepen, Tone, Emitter, Turbofan, Burst, roarOf } = F;
+  const { B, TAU, clamp, mix, smooth, Rng, Wander, OnePole, SVF, NoiseBank, Steepen, Tone, Emitter, Turbofan, Burst, roarOf, drowned } = F;
 
   // Sources: AEHS "The J58 Start Cart" and thesr71blackbird.com (two 401 cubic inch Buicks per cart, eight straight pipes each, no mufflers, belt between
   // them, 4,800 to 4,900 rpm when the J58 turns 3,200, "Buicks out" there, idle 3,950, 16 shots of TEB), AEHS "SR-71 Propulsion System" (7,400 rpm), Wikipedia
   // (9 stages, 2 turbine stages, 8 cans, 6 tubes, 136 kg/s, 111 and 151 kN; the jet speeds follow from those three numbers).
   // Estimated: blade counts, first stage 1.15 m, fuel at 1,000 rpm, exhaust temperatures, times, slip of the coupling, spectrum of the jet.
+  // How the Buicks speed up during the pull (1,500 rpm at first, 2,300 after 9 s, 3,070 after 15 s, 4,860 after 24 s): measured in a film of two real starts.
   const J58 = {
     rpm1: 7400, rpm2: 7400, idle2: 0.534, max1: 1.0, max2: 1.0, map: [[0, 0], [1, 1]], // one shaft: everything turns together
     fan: { blades: 32, dia: 1.15, blades2: 41, grow: 0.5, orders: (k, r) => k >= 32 ? (k % 32 ? -20 : -9) : -15 + 9 * Math.max(Math.exp(-Math.pow(Math.log2(k / 16) / 0.3, 2)), Math.exp(-Math.pow(Math.log2(k / 5) / 0.5, 2)) * 0.9) + r.next() * 6 }, booster: 0, core: { blades: [53, 67], mix: [1, 0.5] }, turbine: [82, 96], gear: 19, clatter: 3,
-    starter: { ratio: 1.52, blades: 1, teeth: 1 }, motor: 0.60, motorTau: 28, cutout: 3200 / 7400, minFuel: 0.135, lightDelay: 0.8,
+    starter: { ratio: 1.52, blades: 1, teeth: 1 }, motor: 0.60, motorTau: 47, cutout: 3200 / 7400, minFuel: 0.135, lightDelay: 0.8,
     spool: 0.024, accel: 0.12, decel: 0.12, leverCurve: 0.75, fanLag: 0.05, coast: 1, drag: 0.085, egt: [250, 800],
     jet: { speed: 800, peak: [84, 78, 66], hump: [0.55, 0.80], peak2: 235, finePeak: 760, shift: [0.19, 0.50] },
     ab: { speed: 1050, gain: 8, delay: 0.7 },
@@ -83,7 +84,7 @@
   class StartCart {
     constructor(sim, seed) {
       const sr = this.sr = sim.sr, r = this.rng = new Rng(seed), T = () => new Tone(sr, r); this.v = [new V8(sr, r, 0), new V8(sr, r, 1)]; this.rpm = [0, 0]; this.lit = [0, 0]; this.t = 0; this.on = false; this.rest = false; this.pull = false; this.load = 0.1; this.flare = [0, 0]; this.over = 0; this.idle = 0; this.sag = new Wander(r, sr, 0.35); this.slip = new Wander(r, sr, 1.6);
-      this.motor = [T(), T()]; this.gear = [T(), T()]; this.buf = new Float32Array(B); this.lp = [new OnePole().set(sr, 5200), new OnePole().set(sr, 8500)]; this.deep = new OnePole().set(sr, 150); this.steep = new Steepen(64); this.rms = 0.03; this.dc = 0;
+      this.motor = [T(), T()]; this.gear = [T(), T()]; this.buf = new Float32Array(B); this.lp = [new OnePole().set(sr, 5200), new OnePole().set(sr, 8500)]; this.deep = new OnePole().set(sr, 150); this.bark = new SVF().set(sr, 760, 0.6); this.steep = new Steepen(64); this.rms = 0.03; this.dc = 0;
     }
     get ready() { return this.on && this.t > 6 && this.lit[1] > 0; }
     get warmth() { return this.on ? clamp(this.t / 6, 0, 1) : 0; }
@@ -95,25 +96,25 @@
       for (let k = 0; k < 2; k++) {
         const crank = this.on && !this.lit[k] && this.t > k * 1.3; // one after the other
         if (crank && this.t > 1.0 + k * 1.7) { this.lit[k] = 1; this.flare[k] = 1; } this.flare[k] = Math.max(0, this.flare[k] - dt / 1.3);
-        // Under load the fluid coupling slips at first: they bellow at 2,200 while the jet hardly turns, later they are tied to its shaft.
-        const tied = 1.52 * 7400 * jet, want = !this.lit[k] ? (crank ? 185 : 0) : pull ? tied + (2200 + 70 * sag) * clamp(1 - tied / 4860, 0, 1) + tied * ((k ? 0.006 : -0.004) + 0.003 * slip) : [830, 905][k] + 22 * sag + 260 * (1 - this.warmth) + 1500 * smooth(0.3, 1, this.flare[k]) + (this.over > 0.85 ? 4900 : 0);
+        // Under load the fluid coupling slips at first: they bellow at 1,500 while the jet hardly turns, later they are tied to its shaft.
+        const tied = 1.52 * 7400 * jet, want = !this.lit[k] ? (crank ? 185 : 0) : pull ? tied + (1550 + 60 * sag) * clamp(1 - tied / 4860, 0, 1) + tied * ((k ? 0.006 : -0.004) + 0.003 * slip) : [830, 905][k] + 22 * sag + 260 * (1 - this.warmth) + 1500 * smooth(0.3, 1, this.flare[k]) + (this.over > 0.85 ? 4900 : 0);
         this.rpm[k] += (want - this.rpm[k]) * dt * (pull ? 2.2 : crank ? 8 : !this.lit[k] ? 3.2 : want > this.rpm[k] ? 5 : 1.5); if (want === 0 && this.rpm[k] < 60) this.rpm[k] = 0;
       }
     }
     render(len, out) {
       const [a, b] = this.rpm; if (a + b < 1 && this.rms < 1e-4) return; const y = this.buf, pull = this.pull, load = this.load; y.fill(0);
       for (let k = 0; k < 2; k++) if (this.rpm[k] > 1) { const cold = 1 - this.warmth, over = this.over > 0 && this.over < 0.85 && !pull; this.v[k].add(y, len, this.rpm[k], load, this.lit[k] ? (over ? 0.55 : pull ? 0.998 : 0.95 - 0.13 * cold) : 0, over ? 0.35 * this.over : 0.01); }
-      let e = 0; for (let j = 0; j < len; j++) { const v = this.lp[1].run(this.lp[0].run(y[j])); y[j] = v + 1.2 * this.deep.run(v); e += y[j] * y[j]; }
+      const bark = 1.3 * load; let e = 0; for (let j = 0; j < len; j++) { const v = this.lp[1].run(this.lp[0].run(y[j])); this.bark.run(v); y[j] = v + 1.2 * this.deep.run(v) + bark * this.bark.bp; e += y[j] * y[j]; }
       this.rms += (Math.sqrt(e / len) - this.rms) * 0.02; this.steep.run(y, mix(0.6, 5, load) / Math.max(0.004, this.rms));
-      const g = LOUD * mix(1.75, 1, load); let d = this.dc; for (let j = 0; j < len; j++) { d += 0.0011 * (y[j] - d); out[j] += (y[j] - d) * g; } this.dc = d; // the idle a little louder than it is, or it gets lost in a living room
+      const g = LOUD * mix(1.75, 1.05 * Math.pow(clamp(Math.min(a, b), 1200, 4860) / 4860, 0.25), load); let d = this.dc; for (let j = 0; j < len; j++) { d += 0.0011 * (y[j] - d); out[j] += (y[j] - d) * g; } this.dc = d; // the idle a little louder than it is, or it gets lost in a living room
       const turn = Math.min(a, b), c = this.lit.map((l, k) => !l && this.on && this.t > k * 1.3 ? 1 : 0), m = c[0] + c[1]; // starter motors labour over every compression
       const beat = 0.65 + 0.35 * Math.sin(this.v[c[0] ? 0 : 1].th * TAU * 8); this.motor[0].add(out, 440 + 12 * beat, 0.015 * m * beat, 0.5, len); this.motor[1].add(out, 1205 + 34 * beat, 0.010 * m * beat, 0.55, len);
-      const s = pull ? smooth(400, 4800, turn) : 0; this.gear[0].add(out, turn / 60 * 23, 0.016 * s, 0.10, len); this.gear[1].add(out, turn / 60 * 37, 0.010 * s, 0.12, len); // right-angle gearbox
+      const s = pull ? smooth(400, 4800, turn) : 0; this.gear[0].add(out, turn / 60 * 23, 0.005 * s, 0.45, len); this.gear[1].add(out, turn / 60 * 37, 0.003 * s, 0.50, len); // right-angle gearbox, hardly audible beside the pipes
     }
   }
 
   F.planes.sr71 = sim => {
-    const sr = sim.sr, rng = new Rng(71), wayOut = roarOf(136, 13), E = o => new Emitter(sr, o), Y = [4.6, -4.6];
+    const sr = sim.sr, rng = new Rng(71), wayOut = roarOf(136, 13, J58), E = o => new Emitter(sr, o), Y = [4.6, -4.6];
     const eng = Y.map((y, i) => new Turbojet(sim, Object.assign({}, J58, { rpm1: 7400 + [0, 19][i], rpm2: 7400 + [0, 19][i], spool: J58.spool * [1, 1.06][i] }))), cart = [new StartCart(sim, 330), new StartCart(sim, 401)], call = [false, false];
     let spike = 0, spikeWant = 0, spikeRun = 0, power = false, brake = 0, count = 0, lung = 0;
     // The cone narrows the way in when it moves back. The air then rushes through at the speed of sound and carries the whine back inside.
@@ -121,11 +122,11 @@
     const pit = (g, lp, az, spread, lfe) => ({ cockpit: { g, lp, az, spread, lfe, wet: 0.10 } }), em = [], jets = [];
     for (const y of Y) {
       const s = Math.sign(y);
-      em.push(E({ name: 'inlet', pos: [1.5, y, 2.3], size: 1.6, lfe: 0.04, wet: 0.16, dir: inletDir, inside: pit(0.24, 1100, 2.7 * s, 0.5, 0.05) }),
+      em.push(E({ name: 'inlet', pos: [1.5, y, 2.3], size: 1.6, lfe: 0.04, wet: 0.16, dir: drowned(inletDir, eng[Y.indexOf(y)], 10, 2.5), inside: pit(0.24, 1100, 2.7 * s, 0.5, 0.05) }),
         E({ name: 'nozzle', pos: [-11.3, y, 2.4], size: 1.3, lfe: 0.24, wet: 0.18, dir: nozzleDir, inside: pit(0.34, 400, 2.9 * s, 0.6, 0.3) }),
         E({ name: 'shock diamonds', pos: [-15, y, 2.4], size: 4, lfe: 0.05, wet: 0.2, dir: cellDir, inside: pit(0.20, 500, 3.0 * s, 0.7, 0.1) }),
         E({ name: 'start cart', pos: [-5, y + 1.9 * s, 0.7], size: 1.6, lfe: 0.34, wet: 0.28, dir: () => 1, inside: pit(0.32, 620, 2.6 * s, 0.5, 0.35) }));
-      jets.push({ pos: [-18, y, 2.6], size: 7, lfe: 0.40, wet: 0.28, big: wayOut.big, fine: wayOut.fine, inside: pit(0.34, 190, 3.0 * s, 0.8, 0.5) });
+      jets.push({ pos: [-18, y, 2.6], size: 7, lfe: 0.40, wet: 0.28, big: wayOut.big, fine: wayOut.fine, split: wayOut.split, inside: pit(0.34, 190, 3.0 * s, 0.8, 0.5) });
     }
     const air = E({ name: 'airframe', pos: [0, 0, 3], size: 16, lfe: 0.15, wet: 0.1, dir: () => 1, inside: pit(1.3, 2600, 0, 1, 0.15) });
     const suit = E({ name: 'cockpit', outside: false, inside: pit(1, 9000, 0, 0.9, 0.04) });
@@ -137,8 +138,8 @@
       emitters: em, jets, firstView: 'beside', engines: eng, carts: cart,
       flyby: { from: 1300, to: 2000, speed: 280, height: 65, side: 0, slant: 0.18, climb: 0.10, ref: 68 },
       views: {
-        beside: { trim: 1.5, at: [-7, -20, 0], ref: 23, facing: Math.PI / 2 }, // on the right, where the first engine is started
-        front: { trim: -1, at: [30, 4, 0], ref: 26, facing: Math.PI },
+        beside: { trim: 1.5, lift: 2, at: [-7, -20, 0], ref: 23, facing: Math.PI / 2 }, // on the right, where the first engine is started
+        front: { trim: -1, lift: 5.5, at: [30, 4, 0], ref: 26, facing: Math.PI },
         behind: { at: [-72, 28, 0], ref: 46, facing: -0.44 },
         cockpit: { inside: true },
         runway: { at: [420, 65, 0], ref: 65, fall: 1.15, facing: -Math.PI / 2 }, flyby: { fall: 0.85 },

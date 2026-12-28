@@ -1,7 +1,7 @@
 // Saab JA 37 Viggen: one Volvo RM8B with a three-stage afterburner, its own little start turbine on board, and three flaps that close behind the nozzle.
 (F => {
   'use strict';
-  const { clamp, smooth, Rng, Wander, OnePole, Line, NoiseBank, Tone, Emitter, Turbofan, Apu, Burst, roarOf } = F;
+  const { clamp, smooth, Rng, Wander, OnePole, Line, NoiseBank, Tone, Emitter, Turbofan, Apu, Burst, roarOf, drowned } = F;
 
   // Sources: 3 fan, 3 low and 7 high pressure stages, 9 flame cans with 4 injectors each, bypass 0.97, 72.2 kN dry and 125 kN lit, 1.03 m
   // inlet, 6.23 m long: Wikipedia (Volvo RM8, Saab 37 Viggen). 8,600 and 12,250 rpm: FAA type certificate of the JT8D it was built from, with
@@ -25,10 +25,10 @@
   const ZONE = [0, 0.30, 0.62, 1], stage = want => want <= 0.02 ? 0 : want < 0.36 ? 1 : want < 0.69 ? 2 : 3; // the lever picks a stage, there is nothing in between
 
   F.planes.viggen = sim => {
-    const sr = sim.sr, rng = new Rng(37), wayOut = roarOf(136), E = o => new Emitter(sr, o), T = () => new Tone(sr, rng), N = (lo, hi, oct = 1.1, q = 1.2) => new NoiseBank(sr, rng, lo, hi, oct, q), hit = () => new Burst(sr, rng), hill = (f, mid, w) => Math.exp(-w * Math.pow(Math.log2(f / mid), 2));
+    const sr = sim.sr, rng = new Rng(37), wayOut = roarOf(136, 15, RM8), E = o => new Emitter(sr, o), T = () => new Tone(sr, rng), N = (lo, hi, oct = 1.1, q = 1.2) => new NoiseBank(sr, rng, lo, hi, oct, q), hit = () => new Burst(sr, rng), hill = (f, mid, w) => Math.exp(-w * Math.pow(Math.log2(f / mid), 2));
     const e = new Turbofan(sim, RM8), gts = new Apu(sim, { rpm: 9200, blades: [21, 34], level: 0.040 }); // gts: the start turbine
     const pit = (g, lp, az, spread, lfe) => ({ cockpit: { g, lp, az, spread, lfe, wet: 0.12 } });
-    const inlet = E({ name: 'inlets', pos: [2.6, 0, 1.9], size: 2.2, lfe: 0.06, wet: 0.16, dir: x => 0.10 + 0.90 * smooth(-0.45, 0.5, x), shade: () => 5600, inside: pit(0.42, 1500, Math.PI, 0.7, 0.06) });
+    const inlet = E({ name: 'inlets', pos: [2.6, 0, 1.9], size: 2.2, lfe: 0.06, wet: 0.16, dir: drowned(x => 0.10 + 0.90 * smooth(-0.45, 0.5, x), e, 14, 3), shade: () => 5600, inside: pit(0.42, 1500, Math.PI, 0.7, 0.06) });
     const nozzle = E({ name: 'nozzle', pos: [-7.4, 0, 1.9], size: 1.4, lfe: 0.22, wet: 0.18, dir: x => 0.55 - 0.45 * x, inside: pit(0.38, 420, Math.PI, 0.6, 0.3) });
     const slots = E({ name: 'reverser', pos: [-6.0, 0, 1.9], size: 3, lfe: 0.20, wet: 0.2, dir: x => 0.75 + 0.25 * x, inside: pit(0.55, 620, Math.PI, 0.7, 0.35) });
     const belly = E({ name: 'start turbine', pos: [-1.0, 0, 0.9], size: 1.1, lfe: 0.04, wet: 0.18, dir: () => 1, inside: pit(0.34, 1300, Math.PI, 0.4, 0.05) });
@@ -37,7 +37,7 @@
     const pod = E({ name: 'cockpit', outside: false, inside: pit(1, 9000, 0, 0.9, 0.04) });
     // the one jet, and the same jet once the flaps throw it forward through the slots
     const back = new Float64Array(8), front = new Float64Array(8), jets = [
-      { pos: [-13, 0, 2.1], size: 6, lfe: 0.54, wet: 0.26, big: wayOut.big, fine: wayOut.fine, now: back, inside: pit(0.42, 250, Math.PI, 0.8, 0.45) },
+      { pos: [-13, 0, 2.1], size: 6, lfe: 0.54, wet: 0.26, big: wayOut.big, fine: wayOut.fine, split: wayOut.split, now: back, inside: pit(0.42, 250, Math.PI, 0.8, 0.45) },
       { pos: [-3.6, 0, 1.9], size: 7, lfe: 0.42, wet: 0.26, big: (chi, v) => wayOut.big(180 - chi, v), fine: chi => wayOut.fine(180 - chi), now: front, inside: pit(0.75, 480, Math.PI, 1, 0.5) }];
 
     const barrel = N(90, 900, 3, 4), cool = N(120, 11000), wind = N(30, 9000), roll = N(25, 1200, 1.2), grind = N(110, 5000, 1.5, 1.6), breath = N(500, 6000, 1.6, 2), blow = N(250, 9000), skid = N(500, 5000, 2, 3);
@@ -68,13 +68,13 @@
       emitters: [inlet, nozzle, slots, belly, gear, air, pod], jets, firstView: 'beside', engines: [e], gts,
       flyby: { from: 1350, to: 1900, speed: 278, height: 40, side: 0, slant: 0.24, climb: 0.14, ref: 60 },
       views: {
-        beside: { trim: 2, at: [-8, 14, 0], ref: 15, facing: -Math.PI / 2 },
-        front: { trim: -2.5, at: [17, 3.2, 0], ref: 16, facing: Math.PI },
+        beside: { trim: 2, lift: 1.5, at: [-8, 14, 0], ref: 15, facing: -Math.PI / 2 },
+        front: { trim: -2.5, lift: 8, at: [17, 3.2, 0], ref: 16, facing: Math.PI },
         behind: { at: [-42, 17, 0], ref: 28, facing: -0.44 },
         cockpit: { inside: true },
         runway: { at: [330, 45, 0], ref: 48, fall: 1.15, facing: -Math.PI / 2 }, flyby: { fall: 0.85 },
       },
-      perf: { accel: 8.0, vr: 69, climb: 36, vmax: 345 }, // off the ground after about 330 m, like from a road
+      perf: { accel: 8.0, vr: 69, climb: 36, vmax: 345, pays: true }, // off the ground after about 330 m, like from a road
       // climbing costs speed and sinking gives it back: with the lever at idle it glides down to the runway again
       thrust: () => Math.pow(e.n1, 2) * (0.58 + 0.42 * e.ab) * (1 - 1.6 * e.rev) - (sim.motion === 'air' ? 9.81 / 8 * sim.rise / Math.max(30, sim.speed) : 0),
       brakes: () => brake,

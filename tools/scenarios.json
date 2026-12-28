@@ -19,7 +19,7 @@
     "flyby": {"seconds": 36, "events": [[0, "warm", 1], [0, "throttle", 0.9], [8, "flyby", 1]]}
   },
   "b1b": {
-    "start": {"seconds": 50, "events": [[0, "apu", 1], [13, "starter1", 1], [17, "fuel1", 1]]},
+    "start": {"seconds": 50, "events": [[0, "apu", 1], [13, "starter1", 1], [20.5, "fuel1", 1]]},
     "steps": {"seconds": 34, "options": {"view": "behind"}, "events": [[0, "warm", 1], [4, "throttle", 0.5], [9, "throttle", 1], [17, "reheat", 1], [28, "reheat", 0], [30, "throttle", 0]]},
     "beside": {"seconds": 30, "options": {"view": "beside"}, "events": [[0, "warm", 1], [4, "throttle", 0.5], [9, "throttle", 1], [17, "reheat", 1]]},
     "front": {"seconds": 30, "options": {"view": "front"}, "events": [[0, "warm", 1], [4, "throttle", 0.5], [9, "throttle", 1], [17, "reheat", 1]]},

@@ -1,0 +1,17 @@
+{
+  "start": {"seconds": 126, "events": [[0, "battery", 1], [0.1, "apu", 1], [20, "fuel1", 1], [67, "fuel2", 1], [118, "apu", 0]]},
+  "startin": {"seconds": 68, "options": {"view": "cockpit"}, "events": [[0, "battery", 1], [0.1, "apu", 1], [20, "fuel1", 1]]},
+  "both": {"seconds": 100, "options": {"view": "front"}, "events": [[0, "battery", 1], [0.1, "apu", 1], [20, "fuel1", 1], [20.5, "fuel2", 1]]},
+  "stop": {"seconds": 50, "events": [[0, "warm", 1], [4, "fuel1", 0], [5, "fuel2", 0]]},
+  "beside": {"seconds": 40, "options": {"view": "beside"}, "events": [[0, "warm", 1], [7, "throttle", 0.2], [13, "throttle", 0.45], [19, "throttle", 0.75], [26, "throttle", 1], [35, "throttle", 0]]},
+  "front": {"seconds": 40, "options": {"view": "front"}, "events": [[0, "warm", 1], [7, "throttle", 0.2], [13, "throttle", 0.45], [19, "throttle", 0.75], [26, "throttle", 1], [35, "throttle", 0]]},
+  "behind": {"seconds": 40, "options": {"view": "behind"}, "events": [[0, "warm", 1], [7, "throttle", 0.2], [13, "throttle", 0.45], [19, "throttle", 0.75], [26, "throttle", 1], [35, "throttle", 0]]},
+  "cockpit": {"seconds": 40, "options": {"view": "cockpit"}, "events": [[0, "warm", 1], [7, "throttle", 0.2], [13, "throttle", 0.45], [19, "throttle", 0.75], [26, "throttle", 1], [35, "throttle", 0]]},
+  "takeoff": {"seconds": 40, "options": {"view": "runway"}, "events": [[0, "warm", 1], [1, "throttle", 1], [5, "takeoff", 1], [30, "trigger", 1]]},
+  "gunin": {"seconds": 40, "options": {"view": "cockpit"}, "events": [[0, "warm", 1], [1, "throttle", 1], [3, "trigger", 1], [5, "takeoff", 1], [32, "trigger", 1]]},
+  "flyby": {"seconds": 30, "events": [[0, "warm", 1], [0, "throttle", 0.45], [6, "flyby", 1]]},
+  "gunaway": {"seconds": 30, "events": [[0, "warm", 1], [0, "throttle", 0.45], [6, "flyby", 1], [15.5, "trigger", 1], [20, "trigger", 1]]},
+  "flyslow": {"seconds": 50, "events": [[0, "warm", 1], [0, "throttle", 0.45], [6, "flyby", {"speed": 72.2, "height": 500}]]},
+  "flyfast": {"seconds": 24, "events": [[0, "warm", 1], [0, "throttle", 0.8], [6, "flyby", {"speed": 194.4, "height": 30}]]}
+}
+

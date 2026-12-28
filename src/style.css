@@ -127,11 +127,15 @@ details { margin-top: 28px; color: var(--dim); font-size: 13px; } summary { curs
 
 @media (max-width: 1279px) and (min-width: 1100px) and (max-height: 740px) { body:has(.engine:nth-child(3)) .dial { max-height: 5vh; } }
 
+/* tiny dials: bigger writing in them */
+@media (max-height: 740px) and (min-width: 1100px) { body:has(.engine:nth-child(3)) { & .num { font-size: 29px; } & .unit { font-size: 19px; transform: translateY(5px); } } }
+
 /* more than four engines: dials in two rows, switches and levers closer together */
 .many #gauges { grid-template-columns: repeat(var(--half), minmax(0, 1fr)); gap: 12px 4px; } .many .engine { padding: 6px 6px 8px; }
 @media (min-width: 1100px) { #app.many { grid-template-columns: clamp(170px, 13vw, 300px) auto minmax(0, 1fr) clamp(254px, 19vw, 420px); } }
 @media (min-width: 1100px) and (max-width: 1880px) { .many .panel { gap: 12px 14px; } .many #switches { gap: 6px 10px; } .many .items { gap: 2px; } .many .sw { min-width: 42px; padding-left: 2px; padding-right: 2px; } .many #levers { gap: 10px; } .many .quadrant { gap: 3px; } .many .lever { width: 38px; } .many .engine { padding: 4px 4px 6px; } .many .row { font-size: 12px; } }
 @media (min-width: 1100px) and (max-width: 1320px) { .many #switches { gap: 6px; } .many .sw { min-width: 37px; font-size: 12px; } .many .lever { width: 34px; } }
+@media (max-width: 430px) { #app.many .quadrant { width: 100%; justify-content: center; } #app.many .lever { width: auto; flex: 0 1 40px; min-width: 0; } }
 @media (max-width: 1099px) { .many .engine { padding: 4px 2px; } .many .quadrant { gap: 3px; } .many .lever { width: 40px; } }
 
 @media (max-width: 1700px) { #gate { background: rgb(11 13 16 / .94); } }

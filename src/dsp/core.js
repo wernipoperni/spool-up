@@ -12,6 +12,7 @@
   const mix = (a, b, t) => a + (b - a) * t;
   const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   const db = v => Math.pow(10, v / 20);
+  const effort = e => smooth(0.5, 0.88, e.n1 / e.o.max1); // how hard a jet works: 0 idle, 1 full thrust
   // sound over distance: 1 / r in truth; `fall` below 1 keeps far away aircraft audible in a quiet room
   const fade = (ref, r, fall) => r > ref && fall ? Math.pow(ref / r, fall) : ref / r;
 
@@ -128,12 +129,19 @@
     }
   }
 
+  // Echo from a meadow, s = sine of the angle at which the sound hits it. At a flat angle grass turns the wave around above a few hundred hertz: 250 to 500 Hz
+  // die away and everything higher comes through, concrete would do the opposite. These numbers follow the exact solution (spherical wave over
+  // Delany-Bazley ground, 200 kPa s/m2) within 0.5 dB per octave; the echo is weaker than there, because a jet is a long source, and far away turbulent air scatters it. Checked against films of eight take-offs.
+  const meadow = s => ({ fc: Math.min(15000, 3800 * s * (1 + 8 * s * s + 440 * s ** 4)), strength: mix(mix(0.12, 0.50, smooth(0.008, 0.055, s)), 0.42, smooth(0.15, 0.4, s)), lp: mix(14000, 2600, smooth(0.12, 0.3, s)) });
+  const turnOf = (fc, sr) => { const w = Math.tan(Math.PI * fc / sr); return (w - 1) / (w + 1); };
+
   // The roar of all jets as it arrives at one speaker. Every speaker gets its own turbulence with the
   // same character: that is how it is around you outdoors, and only so the crackle stays sharp.
   class Roar {
-    constructor(sr, seed) { const r = this.r = new Rng(seed); this.sr = sr; this.a = new Lobe(sr, r, LARGE, 0.035, 0.4); this.b = new Lobe(sr, r, LARGE, 0.02, 0.25); this.c = new Lobe(sr, r, FINE, 0.03, 0.5); this.d = new Lobe(sr, r, FINE, 0.05, 0.5); this.st = new Steepen(240); this.t = new Float64Array(B); this.u = new Float64Array(B); this.level = 0; this.f = [new OnePole(), new OnePole(), new OnePole()]; this.shim = new Wander(r, sr, 0.5); this.line = new Line(11); this.e = new OnePole(); this.gap = -1; this.gg = 0; }
+    constructor(sr, seed) { const r = this.r = new Rng(seed); this.sr = sr; this.a = new Lobe(sr, r, LARGE, 0.035, 0.4); this.b = new Lobe(sr, r, LARGE, 0.02, 0.25); this.c = new Lobe(sr, r, FINE, 0.03, 0.5); this.d = new Lobe(sr, r, FINE, 0.05, 0.5); this.st = new Steepen(240); this.t = new Float64Array(B); this.u = new Float64Array(B); this.level = 0; this.f = [new OnePole(), new OnePole(), new OnePole()]; this.shim = new Wander(r, sr, 0.5); this.line = new Line(11); this.e = new OnePole(); this.gap = -1; this.gg = 0; this.x1 = this.y1 = 0; }
     // m: big = strength of the large turbulence, hump = its second hill, fine = small turbulence, peak and finePeak in Hz,
-    //    shift = shock formation in ms per standard deviation, life, cut = treble limit of the air, gap = detour over the ground in samples, ground = its strength
+    //    shift = shock formation in ms per standard deviation, life, cut = treble limit of the air, gap = detour over the ground in samples, ground = its strength,
+    //    soft = grass: where it turns the phase in Hz, 0 = hard, lp = treble limit of the echo
     add(out, m) {
       const { t, u, f, sr } = this, sum = Math.hypot(m.big, m.fine), l0 = this.level, l1 = sum; this.level = l1; t.fill(0); u.fill(0);
       if (l0 + l1 > 1e-6) {
@@ -144,8 +152,10 @@
       }
       const cut = m.cut * Math.exp(0.12 * this.shim.step()); f[0].set(sr, cut); f[1].set(sr, cut * 1.7); for (let j = 0; j < B; j++) u[j] = f[1].run(f[0].run(t[j]));
       if (m.ground > 0.01 || this.gg > 0.01) {
-        this.line.push(u); this.e.set(sr, 2600); if (this.gap < 0) this.gap = m.gap; let g = this.gap, q = this.gg; const dg = (m.gap - g) / B, dq = (m.ground - q) / B;
-        for (let j = 0; j < B; j++) { g += dg; q += dq; u[j] += q * this.e.run(this.line.read(j, g + 3)); } this.gap = m.gap; this.gg = m.ground;
+        this.line.push(u); this.e.set(sr, m.soft ? m.lp : 2600); if (this.gap < 0) this.gap = m.gap; let g = this.gap, q = this.gg; const dg = (m.gap - g) / B, dq = (m.ground - q) / B;
+        if (m.soft) { const k = turnOf(m.soft, sr); let x1 = this.x1, y1 = this.y1; for (let j = 0; j < B; j++) { g += dg; q += dq; const x = this.e.run(this.line.read(j, g + 3)); y1 = k * (x - y1) + x1; x1 = x; u[j] += q * y1; } this.x1 = x1; this.y1 = y1; }
+        else for (let j = 0; j < B; j++) { g += dg; q += dq; u[j] += q * this.e.run(this.line.read(j, g + 3)); }
+        this.gap = m.gap; this.gg = m.ground;
       }
       for (let j = 0; j < B; j++) out[j] += u[j]; return u;
     }
@@ -288,12 +298,12 @@
       this.plane = planes[id](this); this.em = this.plane.emitters;
       this.views = this.plane.views; this.view = opt.view || this.plane.firstView; this.next = null; this.fade = 1;
       this.fly = null; this.motion = 'stand'; this.speed = 0; this.now = [0, 0, 0]; this.gearUp = 0; this.rise = 0;
-      this.hist = new Float64Array(3 * 2048); this.hi = 0; // where the aircraft was, one entry per block
+      this.hist = new Float64Array(3 * 2048); this.hi = 0; this.lead = 0; // where the aircraft was, one entry per block; blocks still to be worked out before a flyby starts
       this.dry = [0, 1, 2, 3, 4, 5].map(() => new Float32Array(B)); this.wide = new Float32Array(B); this.wet = new Float32Array(B);
       this.pg = new Float64Array(6);
       // jets: { pos, size, big(angle), fine(angle), wet, lfe, inside, now: Float64Array(8) }, see Turbofan.render for the eight numbers
       this.jets = this.plane.jets || []; this.past = this.jets.map(() => new Float32Array(8 * 2048)); this.roar = [0, 1, 2, 4, 5].map((c, i) => new Roar(sr, 90 + i * 17)); this.mean = [0, 1, 2, 3, 4].map(() => new Float64Array(10));
-      this.say = { big: 0, hump: 0, fine: 0, peak: 100, peak2: 300, finePeak: 900, shift: 0, life: 0.2, cut: 16000, gap: 0, ground: 0 };
+      this.say = { big: 0, hump: 0, fine: 0, peak: 100, peak2: 300, finePeak: 900, shift: 0, life: 0.2, cut: 16000, gap: 0, ground: 0, soft: 0, lp: 2600 };
       this.panel = new Panel(sr);
       this.dec = new Decorrelate(sr);
       this.field = new Room(sr, [61, 73, 89, 101, 127, 149, 173, 197], 2.4, 1500);
@@ -323,13 +333,21 @@
       if (this.home || v === 'flyby') { this.home = false; this.motion = 'stand'; this.speed = 0; this.gearUp = 0; this.now.fill(0); this.hist.fill(0); }
       if (v === 'flyby') { this.back = this.view; this.view = 'flyby'; const f = this.path ? this.own(this.plane.flyby, this.path) : this.plane.flyby; this.fly = { t0: this.t, f, len: f.from / f.speed + f.to / f.speed, where: 0 }; }
       else { this.view = v; if (this.fly) { this.fly = null; this.now.fill(0); this.hist.fill(0); } }
-      // it was already flying before we started to listen
-      if (this.fly) for (let k = 0; k < 2048; k++) { const i = ((this.hi - k + 4096) & 2047) * 3; this.course(this.t - k * B / this.sr, this.hist.subarray(i, i + 3)); }
+      if (this.fly) { let s = 0; const p = this.now; for (let k = 0; k < 40; k++) { this.course(this.t - s, p); s = Math.min(FAR / this.sr, Math.hypot(p[0], p[1], p[2]) / C0); } this.lead = Math.min(2040, Math.ceil(s * this.sr / B) + 4); this.course(this.t, p); } else this.lead = 0;
       for (const e of this.em) e.d = -1;
       // no old echo at the new place, and after a flight the engines are already back at what the levers say
       this.field.clear(); this.hull.clear();
       if (landed) { for (const e of this.em) e.line.b.fill(0); for (const p of this.past) p.fill(0); }
-      if ((landed || this.fly) && this.plane.settle) this.plane.settle(!!this.fly); this.refill = !!this.fly;
+      if ((landed || this.fly) && this.plane.settle) this.plane.settle(!!this.fly);
+    }
+
+    // It was already flying before we started to listen, so up to five seconds of its sound are on their way. They are worked out in the short
+    // silence while the place changes, ten times as fast as they play. Without them you would hear the engine as it stood on the ground, and then a jump.
+    ahead(out) {
+      const dt = B / this.sr, n = Math.min(10, this.lead); this.lead -= n; this.fly.t0 = this.t + dt;
+      for (let i = 0; i < n; i++) { this.plane.step(dt, this); for (const e of this.em) e.buf.fill(0); this.plane.render(B, this); for (const e of this.em) if (e.outside) e.line.push(e.buf); }
+      for (const b of this.dry) b.fill(0); this.master(out, 0); this.t += dt; if (this.lead) return; this.refill = true;
+      for (let k = 0; k < 2048; k++) { const i = ((this.hi - k + 4096) & 2047) * 3; this.course(this.t - (k + 1) * dt, this.hist.subarray(i, i + 3)); }
     }
 
     // moves the aircraft on by one block: standing, rolling down the runway, climbing or flying past
@@ -339,11 +357,12 @@
       else if (this.motion !== 'stand') {
         const push = this.plane.thrust ? this.plane.thrust() : 0, air = this.motion === 'air';
         const drag = (this.speed / perf.vmax) ** 2 * perf.accel + (air ? perf.accel * 0.15 : this.speed > 0.3 ? 0.12 + (this.plane.brakes ? this.plane.brakes() * 3.2 : 0) : 0);
-        this.speed = Math.max(0, this.speed + (push * perf.accel - drag) * dt); p[0] += this.speed * dt;
+        // Too little thrust to climb: height costs speed, and the pilot lowers the nose and glides, ten metres on for every metre down. perf.pays: its thrust() pays for the climb already.
+        const weak = air && !perf.pays ? 1 - smooth(0.05, 0.35, push) : 0; this.speed = Math.max(0, this.speed + (push * perf.accel - drag - weak * 9.81 * this.rise / Math.max(30, this.speed)) * dt); p[0] += this.speed * dt;
         if (!air && this.speed > perf.vr) { this.motion = 'air'; this.rise = 0; }
         if (air) {
-          this.rise += (perf.climb * clamp((this.speed - perf.vr * 0.8) / (perf.vr * 0.3), -0.6, 1.4) - this.rise) * dt * 0.45;
-          p[2] = Math.max(0, p[2] + this.rise * dt); this.gearUp = Math.min(1, this.gearUp + (p[2] > 12 ? dt / 7 : 0));
+          const up = perf.climb * clamp((this.speed - perf.vr * 0.8) / (perf.vr * 0.3), -0.6, 1.4); this.rise += (mix(up, Math.min(up, -0.1 * this.speed), weak) - this.rise) * dt * 0.45;
+          p[2] = Math.max(0, p[2] + this.rise * dt); if (weak && p[2] <= 0) this.rise = Math.max(0, this.rise); this.gearUp = Math.min(1, this.gearUp + (p[2] > 12 ? dt / 7 : 0));
           if (p[2] <= 0 && this.speed < perf.vr * 0.9) this.motion = 'roll';
         }
       }
@@ -369,6 +388,7 @@
     }
 
     process(out, n) {
+      if (this.lead) return this.ahead(out);
       const sr = this.sr, dt = B / sr, V = this.views[this.view] || this.views.flyby;
       this.move(dt); this.plane.step(dt, this);
       for (const e of this.em) e.buf.fill(0);
@@ -396,7 +416,7 @@
 
     outdoors(V) {
       const sr = this.sr, p = this._p || (this._p = [0, 0, 0]), pg = this.pg, D = this.dry, fly = this.fly, moving = !!fly || this.motion !== 'stand';
-      const ear = V.at || [0, 0, 0], h = V.ear || 1.7, ref = fly ? fly.f.ref : V.ref, turn = V.facing || 0;
+      const ear = V.at || [0, 0, 0], h = V.ear || 1.7, ref = fly ? fly.f.ref : V.ref, turn = V.facing || 0, soft = moving || this.view === 'runway';
       const fc = fly ? Math.cos(fly.f.slant) : 1, fs = fly ? -Math.sin(fly.f.slant) : 0;
       for (const e of this.em) {
         if (!e.outside) continue;
@@ -411,7 +431,7 @@
         }
         const d = Math.min(back * sr, FAR), zg = z + 2 * h, rg = Math.max(1, Math.hypot(x, y, zg)), d2 = Math.min(rg / C0 * sr, FAR);
         // angle between the nose and the way to the listener
-        const ax = -(x * fc + y * fs) / r, ay = -(y * fc - x * fs) / r, dir = e.dir(ax, ay, -z / r), level = dir * fade(ref, r, V.fall) * (1 - smooth(FAR * 0.86, FAR * 0.99, back * sr)); e.ax = ax;
+        const ax = -(x * fc + y * fs) / r, ay = -(y * fc - x * fs) / r, dir = e.dir(ax, ay, -z / r), level = dir * fade(ref, r, V.fall) * (1 - smooth(FAR * (fly && ax > 0 ? 0.5 : 0.86), FAR * 0.99, back * sr)); e.ax = ax; // what comes from too far away to be kept swells in slowly
         const az = Math.atan2(y, x) - turn, el = Math.asin(clamp(z / r, -1, 1));
         const spread = clamp(e.size / r * 0.9 + Math.max(0, el - 0.35) * 0.75, 0, 0.92);
         pan(az, spread * 0.55, pg);
@@ -420,19 +440,20 @@
         const k = 1 / B, cut = Math.min(e.shade ? e.shade(ax, ay) : 19000, clamp(26000 / (1 + r / 55), 900, 19000));
         e.a1.set(sr, cut); e.a2.set(sr, cut * 1.6); e.a3.set(sr, clamp(5200 - r * 2, 700, 5200));
         const g0 = e.g, g1 = e.gn; for (let c = 0; c < 6; c++) g1[c] = pg[c] * dryShare * level;
-        const lf = e.lfe * level, wd = wideShare * level, wt = e.wet * Math.min(dir * ref / Math.max(r, ref), 1.2), gr = 0.7 / (1 + e.size * 0.35) * r / rg; // big sources blur their own echo
+        const lf = e.lfe * level, wd = wideShare * level, wt = e.wet * Math.min(dir * ref / Math.max(r, ref), 1.2), grass = soft ? meadow(zg / rg) : null, gr = 0.7 / (1 + e.size * 0.35) * r / rg * (soft ? Math.min(1, grass.strength / 0.42) : 1); // big sources blur their own echo
         if (first) { g0.set(g1); e.gl = lf; e.gd = wd; e.gw = wt; e.gr = gr; }
         const dd = (d - e.d) * k, dd2 = (d2 - e.d2) * k, ln = e.line; let a = e.d, b = e.d2;
         const c0 = (g1[0] - g0[0]) * k, c1 = (g1[1] - g0[1]) * k, c2 = (g1[2] - g0[2]) * k, c4 = (g1[4] - g0[4]) * k, c5 = (g1[5] - g0[5]) * k;
         let q0 = g0[0], q1 = g0[1], q2 = g0[2], q4 = g0[4], q5 = g0[5], ql = e.gl, qd = e.gd, qw = e.gw; const dl = (lf - ql) * k, dw = (wd - qd) * k, dt = (wt - qw) * k;
-        const L = D[0], R = D[1], C = D[2], S = D[3], X = D[4], Y = D[5], W = this.wide, E = this.wet;
+        const L = D[0], R = D[1], C = D[2], S = D[3], X = D[4], Y = D[5], W = this.wide, E = this.wet, turned = soft ? turnOf(grass.fc, sr) : 0; let x1 = e.x1 || 0, y1 = e.y1 || 0;
         for (let j = 0; j < B; j++) {
           a += dd; b += dd2;
-          const raw = ln.read(j, a + 3), v = e.a2.run(e.a1.run(raw)) + e.a3.run(ln.read(j, b + 3)) * gr;
+          let echo = e.a3.run(ln.read(j, b + 3)); if (soft) { y1 = turned * (echo - y1) + x1; x1 = echo; echo = y1; }
+          const raw = ln.read(j, a + 3), v = e.a2.run(e.a1.run(raw)) + echo * gr;
           q0 += c0; q1 += c1; q2 += c2; q4 += c4; q5 += c5; ql += dl; qd += dw; qw += dt;
           L[j] += v * q0; R[j] += v * q1; C[j] += v * q2; X[j] += v * q4; Y[j] += v * q5; S[j] += v * ql; W[j] += v * qd; E[j] += v * qw;
         }
-        e.d = d; e.d2 = d2; g0.set(g1); e.gl = lf; e.gd = wd; e.gw = wt;
+        e.x1 = x1; e.y1 = y1; e.d = d; e.d2 = d2; g0.set(g1); e.gl = lf; e.gd = wd; e.gw = wt;
       }
     }
 
@@ -440,11 +461,11 @@
     // arrives from there. Jet noise shows no Doppler shift (measured on fighters), only its strength,
     // direction and delay follow the aircraft.
     thunder(V) {
-      const sr = this.sr, p = this._q || (this._q = [0, 0, 0]), pg = this.pg, M = this.mean, fly = this.fly, moving = !!fly || this.motion !== 'stand', K = [0, 1, 2, 4, 5], v8 = this._v || (this._v = new Float64Array(8));
+      const sr = this.sr, p = this._q || (this._q = [0, 0, 0]), pg = this.pg, M = this.mean, fly = this.fly, moving = !!fly || this.motion !== 'stand', K = [0, 1, 2, 4, 5], v8 = this._v || (this._v = new Float64Array(8)), cut5 = this._c || (this._c = new Float64Array(5));
       const ear = V.at || [0, 0, 0], h = V.ear || 1.7, ref = fly ? fly.f.ref : V.ref, turn = V.facing || 0, fc = fly ? Math.cos(fly.f.slant) : 1, fs = fly ? -Math.sin(fly.f.slant) : 0;
-      for (const m of M) m.fill(0); let all = 0, gap = 0, far = 0, wet = 0, lfe = 0, lp = 0;
+      for (const m of M) m.fill(0); let all = 0, gap = 0, far = 0, wet = 0, lfe = 0, lp = 0, flat = 0;
       for (let i = 0; i < this.jets.length; i++) {
-        const J = this.jets[i], hist = this.past[i]; let big = 1, fine = 1, az, spread, r = 1, w1 = J.wet, w2 = J.lfe, cut = 16000, dg = 0;
+        const J = this.jets[i], hist = this.past[i]; let big = 1, fine = 1, az, spread, r = 1, w1 = J.wet, w2 = J.lfe, cut = 16000, dg = 0, sine = 1;
         if (V.inside) {
           const w = J.inside[this.view]; if (!w) continue; for (let k = 0; k < 8; k++) v8[k] = J.now[k];
           big = fine = w.g; az = w.az; spread = w.spread; cut = w.lp; w1 = w.wet || 0.2; if (w.lfe !== undefined) w2 = w.lfe;
@@ -459,17 +480,19 @@
           const ax = clamp(-(x * fc + y * fs) / r, -1, 1), chi = Math.acos(ax) * 57.29578, el = Math.asin(clamp(z / r, -1, 1));
           // flying makes the noise ahead stronger and the noise behind weaker
           const air = clamp(this.motion === 'stand' && !fly ? 0 : (fly ? fly.f.speed : this.speed) / 260, 0, 1), flight = db(air * (3.5 * (1 + ax) - 1.5 * (1 - ax))), level = fade(ref, r, V.fall) * flight;
-          big = J.big(chi, v8) * level; fine = J.fine(chi, v8) * level; az = Math.atan2(y, x) - turn; spread = clamp(0.30 + J.size / r * 0.8 + Math.max(0, el - 0.3) * 0.7, 0, 0.92); cut = clamp(30000 / (1 + r / 90), 1500, 17000);
-          dg = (Math.hypot(x, y, z + 2 * h) - r) / C0 * sr; w1 *= Math.min(1.2, r / ref);
+          fine = J.fine(chi, v8) * level; if (J.split) { J.split(chi, v8, cut5, air); cut5[0] *= level; cut5[1] *= level; fine *= cut5[4]; } else big = J.big(chi, v8) * level; az = Math.atan2(y, x) - turn; spread = clamp(0.30 + J.size / r * 0.8 + Math.max(0, el - 0.3) * 0.7, 0, 0.92); cut = clamp(30000 / (1 + r / 90), 1500, 17000);
+          const rg = Math.hypot(x, y, z + 2 * h); dg = (rg - r) / C0 * sr; sine = clamp((z + 2 * h) / Math.max(1, rg), 0, 1); w1 *= Math.min(1.2, r / ref);
         }
-        pan(az, spread, pg); const e1 = (v8[0] * big) ** 2, e2 = (v8[1] * fine) ** 2, e = e1 + e2; if (e < 1e-14) continue;
-        all += e; gap += dg * e; far += r * e; wet += w1 * e; lfe += w2 * e; lp += cut * e;
+        pan(az, spread, pg); let e1 = (v8[0] * big) ** 2;
+        if (J.split && !V.inside) { const h2 = v8[3] * v8[3], a = v8[0] * v8[0] / (1 + h2), e3 = a * cut5[0] * cut5[0], e4 = a * h2 * cut5[1] * cut5[1]; e1 = e3 + e4; v8[3] = Math.sqrt(e4 / (e3 + 1e-30)); v8[5] *= cut5[2]; v8[7] *= cut5[3]; } // the two hills of the roar go different ways
+        const e2 = (v8[1] * fine) ** 2, e = e1 + e2; if (e < 1e-14) continue;
+        all += e; gap += dg * e; flat += sine * e; far += r * e; wet += w1 * e; lfe += w2 * e; lp += cut * e;
         for (let c = 0; c < 5; c++) { const g = pg[K[c]] ** 2, m = M[c], a = e1 * g, b = e2 * g; m[0] += a; m[1] += b; m[2] += a * v8[2]; m[3] += a * v8[3]; m[4] += b * v8[4]; m[5] += a * v8[5]; m[6] += (a + b) * v8[6]; m[7] += a * v8[7]; }
       }
       // two speakers get two turbulences, not five mixed into each other: adding independent noise would blunt the shocks. Same energy as in fold().
       if (this.format !== '5.1') { const h = this.format === 'headphones', c = h ? 0.49 : 0.5, q = h ? 0.7225 : 0.5625; for (let k = 0; k < 8; k++) { M[0][k] += c * M[2][k] + q * M[3][k]; M[1][k] += c * M[2][k] + q * M[4][k]; M[2][k] = M[3][k] = M[4][k] = 0; } }
       const s = this.say, D = this.dry, E = this.wet, S = D[3]; if (all < 1e-13 && !this.loud) return; this.loud = all >= 1e-13;
-      s.cut = all > 0 ? lp / all : 4000; s.gap = all > 0 ? clamp(gap / all, 0, 1500) : 0; s.ground = V.inside ? 0 : moving ? 0.42 : 0.22; const w = all > 0 ? wet / all : 0, l = all > 0 ? lfe / all : 0;
+      s.cut = all > 0 ? lp / all : 4000; s.gap = all > 0 ? clamp(gap / all, 0, 1500) : 0; s.ground = V.inside ? 0 : moving ? 0.42 : 0.22; s.soft = 0; if (!V.inside && (moving || this.view === 'runway')) { const k = meadow(all > 0 ? flat / all : 1); s.soft = k.fc; s.ground = k.strength; s.lp = k.lp; } const w = all > 0 ? wet / all : 0, l = all > 0 ? lfe / all : 0;
       for (let c = 0; c < 5; c++) {
         const m = M[c], a = m[0] + 1e-30, b = m[1] + 1e-30; s.big = Math.sqrt(m[0]); s.fine = Math.sqrt(m[1]);
         if (m[0] > 1e-15) { s.peak = clamp(m[2] / a, 22, 2000); s.hump = m[3] / a; s.shift = m[5] / a; s.peak2 = clamp(m[7] / a, 40, 4000); } if (m[1] > 1e-15) s.finePeak = clamp(m[4] / b, 60, 6000); if (a + b > 1e-15) s.life = m[6] / (a + b);
@@ -506,7 +529,8 @@
       // into a living room, so only the order is right. Idle is left alone.
       const lv = 10 * Math.log10(this.env + 1e-9), T = -9, over = Math.max(0, lv - T);
       const tv = (this.plane.trim || 0) + ((this.fly || !this.plane.views[this.view] ? 0 : this.plane.views[this.view].trim) || 0); this.trim = this.trim === undefined ? tv : this.trim + (tv - this.trim) * 0.04;
-      const want = db(-over * 0.5 + this.trim * smooth(-28, -12, lv)), c0 = this.comp; this.comp = want;
+      const place = this.fly ? 0 : this.plane.views[this.view]; let lift = 0; if (place && place.lift) for (const e of this.plane.engines) lift = Math.max(lift, place.lift * effort(e)); // beside and ahead of the beam
+      const want = db(-over * 0.5 + this.trim * smooth(-28, -12, lv) + lift), c0 = this.comp; this.comp = want;
       const st = this.format !== '5.1'; if (st) this.fold();
       const d0 = this.dip === undefined ? 1 : this.dip; let d1 = clamp(d0 + (this.turnTo ? -1 : 1) * B / sr / 0.03, 0, 1); this.dip = d1; if (this.turnTo && d1 === 0) { this.format = this.turnTo; this.turnTo = null; }
       const N = st ? 2 : 6;
@@ -539,5 +563,5 @@
     }
   }
 
-  g.FlightSound = { B, TAU, clamp, mix, smooth, db, Rng, Wander, OnePole, SVF, NoiseBank, Steepen, RotorTable, Tone, Line, Lobe, LARGE, FINE, Roar, Allpass, Emitter, Room, Sim, planes, pan };
+  g.FlightSound = { B, TAU, clamp, mix, smooth, db, effort, Rng, Wander, OnePole, SVF, NoiseBank, Steepen, RotorTable, Tone, Line, Lobe, LARGE, FINE, Roar, Allpass, Emitter, Room, Sim, planes, pan };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

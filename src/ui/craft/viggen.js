@@ -44,7 +44,7 @@
       if (e.lit && e.n2 < 32 && e.hot < 0.3) return 'The quick beats are nine flame cans catching fire one after the other.';
       if (!e.lit && !e.starter && e.n2 > 2) return 'The fire is out. What’s left is the breath of the blades, sinking slowly.';
       if (e.ab > 0.1 && s.zone < 3) return `Afterburner, stage ${s.zone} of 3. Every stage lights another ring of fuel, with a shove of its own.`;
-      return jetHear(s, { buzz: 72, apu: s.cock ? 'The hum is the fuel pump. Everything waits for the start switch.' : 'Fans and gyros run on the battery. Nothing burns yet.', starter: 'The start turbine turns the core.', tip: n => rush(n / 100 * 8600 / 60 * Math.PI * 1.03, n / 100) });
+      return jetHear(s, { buzz: 72, ahead: true, apu: s.cock ? 'The hum is the fuel pump. Everything waits for the start switch.' : 'Fans and gyros run on the battery. Nothing burns yet.', starter: 'The start turbine turns the core.', tip: n => rush(n / 100 * 8600 / 60 * Math.PI * 1.03, n / 100) });
     },
     dials: [['N1', 'n1', 110, '%', 102], ['N2', 'n2', 110, '%'], ['EGT', 'egt', 900, ' °C']],
     // probe, nose, cockpit, air intake, the small wing in front, the big one with its kink, tail, nozzle

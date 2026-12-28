@@ -62,7 +62,7 @@
       let t; if (trip) t = trip.kind === 'fly' ? (trip.own ? `Your own fly-by: ${kmh(trip.own[0])}, ${trip.own[1]} m above your head.` : P.fly) : s.motion === 'air' ? 'Airborne.' : s.speed > 1 ? (P.off || ['', 'Rolling. You stand beside the runway.'])[1] : trip.wait > 0 || trip.t < 8 ? (P.off || ['Brakes on, power coming up.'])[0] : running() ? 'It stands still. Push the levers, or go back to the stand.' : 'It has come to a stop. Go back to the stand to start again.'; else if (ending) t = want.length ? 'Now the fuel of the others.' : rest ? 'Everything stands still.' : (P.offText || 'Fuel off.') + ' Listen to how long it takes until everything stands still.'; else if (q) t = ready ? call(q.ask, s) : call(q.busy, s); else t = mains().some(k => ui[k] > 0.06) ? P.name + (P.gate && s.engines[0].ab > 0.1 ? `, full ${P.burner || 'afterburner'}.` : ', running.') : P.idle;
       if (t !== lastSay) $('#say').textContent = tie(lastSay = t);
     }
-    const h = P.hear(s); if (h !== guide.h) { guide.h = h; $('#hear').textContent = tie(h); }
+    const h = PlaneKit.glides(s) || P.hear(s); if (h !== guide.h) { guide.h = h; $('#hear').textContent = tie(h); }
   }
 
   // --- checklist: ticks itself off; a click on a line shows the switch it means ---

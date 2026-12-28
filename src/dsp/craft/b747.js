@@ -6,7 +6,9 @@
   // Sources: EASA type certificate E.240 (3,854 rpm = 117.5 % N1, 11,055 rpm = 112.5 % N2, idle not below 6,050 rpm N2, EGT 960 °C);
   // fan 38 blades, 2.36 m, 4 booster, 14 compressor, 2 + 5 turbine stages (Flight International 1987, Aircraft Commerce 48);
   // start order 4, 3, then 2 and 1 together, packs off by hand (quotes from the 747-400 flight crew manual on pilot forums); fuel at 15 % N2.
-  // Estimated: blade counts behind the fan, idle N1, starter cut-out, light-up time, speed of the jet, the groan while it starts.
+  // Estimated: blade counts behind the fan, idle N1, starter cut-out, light-up time, speed of the jet.
+  // The moan while it starts and the soft hum at idle: measured in films of four starts of this engine (747, 767, MD-11). It sets in with the flame between
+  // 120 and 170 Hz, one clear line, climbs to about 260 Hz and fades out just before idle, where a hum around 340 Hz remains.
   const CF6 = {
     rpm1: 3280, rpm2: 9827, idle2: 0.62, max1: 1.10, max2: 1.09,
     map: [[0, 0], [0.12, 0.012], [0.25, 0.042], [0.45, 0.118], [0.62, 0.245], [0.75, 0.42], [0.85, 0.62], [0.93, 0.80], [1.0, 0.94], [1.05, 1.03], [1.09, 1.10]],
@@ -15,8 +17,8 @@
     starter: { ratio: 6.6, blades: 13, teeth: 29 }, motor: 0.245, motorTau: 5.4, cutout: 0.48, minFuel: 0.175, lightDelay: 2.2,
     spool: 0.0225, accel: 0.100, decel: 0.085, leverCurve: 0.66, fanLag: 0.65, coast: 8, drag: 0.080, egt: [425, 885],
     jet: { speed: 365, peak: [50, 54], hump: [0.72, 0.72], peak2: 150, finePeak: 380, shift: [0.06, 0.06] },
-    howl: { from: 0.18, to: 0.52, pitch: [[0.18, 47], [0.30, 55], [0.52, 78]], over: [1, 0.85, 0.35, 0.50, 0.18, 0.24] },
-    lv: { fan: 0.043, buzz: 0.176, booster: 0.013, core: 0.018, shaft: 0.022, inlet: 0.042, starter: 0.022, growl: 0.054, fine: 0.092, jet: 0.092, turbine: 0.042, light: 0.17, abBang: 0, howl: 0.085 },
+    howl: { from: 0.17, to: 0.56, rest: 0.15, haze: 0.13, cold: 0.02, pitch: [[0.18, 124], [0.24, 146], [0.30, 166], [0.36, 186], [0.42, 204], [0.48, 224], [0.53, 250], [0.57, 288], [0.62, 338]], over: [1, 0.13, 0.05, 0.02, 0, 0] },
+    lv: { fan: 0.043, buzz: 0.176, booster: 0.013, core: 0.018, shaft: 0.022, inlet: 0.042, starter: 0.022, growl: 0.054, fine: 0.092, jet: 0.092, turbine: 0.042, light: 0.17, abBang: 0, howl: 0.17 },
   };
   // The rough saw of the CF6: many shaft tones close together, none of them leading. Every engine has its own set of blades and so its own grain.
   const SAW = { 1: -10, 2: -6, 3: -4, 4: -2, 5: 2, 6: 0, 7: -2, 8: 2, 9: 0, 11: 2, 13: 3, 16: 0, 17: -4, 19: -1, 22: -3, 24: -2, 27: -6, 30: -6, 33: -8, 38: -8, 41: -12, 46: -14, 57: -18, 76: -22 };

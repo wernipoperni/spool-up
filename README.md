@@ -10,8 +10,8 @@ There is not a single sound recording in here. Your browser works out every soun
 
 ## What you can do
 
-- Start 17 machines in a simplified version of their real start order. A checklist tells you what to press and explains it in very plain words.
-- Push the levers, light the afterburner, sweep the wings, drop the nose, fire a starter cartridge, count down a Space Shuttle.
+- Start 28 machines in a simplified version of their real start order. A checklist tells you what to press and explains it in very plain words.
+- Push the levers, light the afterburner, sweep the wings, drop the nose, fire a starter cartridge, hover on a lift fan, count down a Space Shuttle or a Saturn V.
 - Listen from different places: in front, beside, behind, in the cockpit.
 - Stand beside the runway at takeoff, or let it fly over your head at a speed and height of your choice.
 - Plays in 5.1 surround where the browser offers six channels, otherwise in stereo.
@@ -20,11 +20,13 @@ There is not a single sound recording in here. Your browser works out every soun
 |---|---|
 | Airliners | Boeing 777, Boeing 747, Airbus A380, Concorde |
 | Giants | Antonov An-225 |
-| Military jets | B-1B Lancer, SR-71 Blackbird, F-14 Tomcat, Saab Viggen, MiG-21 |
+| Bombers | B-52 Stratofortress, B-1B Lancer, Avro Vulcan |
+| Military jets | SR-71 Blackbird, F-14 Tomcat, F-4 Phantom, F-104 Starfighter, A-10, F-35B, Harrier, Saab Viggen, MiG-21, MiG-29 |
+| Early jets | Me 262, V-1 |
 | Piston engines | Spitfire, P-51 Mustang, Bf 109, F4U Corsair, B-17 |
-| Others | AH-64 Apache, Space Shuttle |
+| Others | AH-64 Apache, Space Shuttle, Saturn V |
 
-41 more are in the list with a picture, but have no engine yet.
+30 more are in the list with a picture, but have no engine yet.
 
 ## Feedback wanted
 

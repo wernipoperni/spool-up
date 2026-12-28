@@ -1,7 +1,7 @@
 // Grumman F-14B/D Tomcat: two General Electric F110-GE-400 with afterburner, almost three metres apart, no APU on board.
 (F => {
   'use strict';
-  const { clamp, mix, smooth, Rng, NoiseBank, Tone, Emitter, Turbofan, Apu, Burst, roarOf } = F;
+  const { clamp, mix, smooth, Rng, NoiseBank, Tone, Emitter, Turbofan, Apu, Burst, roarOf, drowned } = F;
 
   // Sources: start order, fuel at 20 %, starter out at 50 %, idle 62 to 78 % N2, EGT 500 C at idle and 890 C at most while
   // starting: F-14 checklist as in the Heatblur manual (engine_start). Three fan stages, core of the F101, bypass 0.87, 122 kg/s,
@@ -24,7 +24,7 @@
   const RINGS = [0, 0.16, 0.44, 0.72, 1]; // the afterburner fills up from the inside out: pilot flame, then three fuel rings
 
   F.planes.f14 = sim => {
-    const sr = sim.sr, rng = new Rng(14), wayOut = roarOf(135), E = o => new Emitter(sr, o), T = () => new Tone(sr, rng), Y = [1.4, -1.4], RPM = [8600, 8637];
+    const sr = sim.sr, rng = new Rng(14), wayOut = roarOf(135, 15, F110), E = o => new Emitter(sr, o), T = () => new Tone(sr, rng), Y = [1.4, -1.4], RPM = [8600, 8637];
     const eng = Y.map((y, i) => new Turbofan(sim, Object.assign({}, F110, { rpm1: RPM[i], rpm2: 14800 + [0, 26][i], spool: 0.034 * [1, 1.06][i], accel: 0.150 * [1, 0.96][i] })));
     const cart = new Apu(sim, { rpm: 28000 / 4, blades: [38, 50], level: 0.052 }), ring = eng.map(() => ({ n: 0, t: 0, thump: new Burst(sr, rng), roar: new Burst(sr, rng) }));
     const inletDir = x => 0.10 + 0.90 * smooth(-0.4, 0.5, x), nozzleDir = x => 0.55 - 0.45 * x;
@@ -34,9 +34,9 @@
     const em = [], jets = [];
     for (const y of Y) {
       const s = Math.sign(y);
-      em.push(E({ name: 'inlet', pos: [3.4, y * 1.35, 2.0], size: 1.1, lfe: 0.04, wet: 0.16, dir: inletDir, inside: pit(0.24, 1700, 2.3 * s, 0.4, 0.05, 4) }),
+      em.push(E({ name: 'inlet', pos: [3.4, y * 1.35, 2.0], size: 1.1, lfe: 0.04, wet: 0.16, dir: drowned(inletDir, eng[Y.indexOf(y)], 15, 1.5), inside: pit(0.24, 1700, 2.3 * s, 0.4, 0.05, 4) }),
         E({ name: 'nozzle', pos: [-8.4, y, 2.1], size: 1.0, lfe: 0.20, wet: 0.18, dir: nozzleDir, inside: pit(0.36, 480, 2.8 * s, 0.6, 0.3, 2.2) }));
-      jets.push({ pos: [-13, y * 1.15, 2.2], size: 5, lfe: 0.54, wet: 0.26, big: wayOut.big, fine: wayOut.fine, inside: pit(0.36, 240, 2.9 * s, 0.8, 0.5, 1.7) });
+      jets.push({ pos: [-13, y * 1.15, 2.2], size: 5, lfe: 0.54, wet: 0.26, big: wayOut.big, fine: wayOut.fine, split: wayOut.split, inside: pit(0.36, 240, 2.9 * s, 0.8, 0.5, 1.7) });
     }
     const cartE = E({ name: 'air cart', pos: [4.6, 5.6, 1.0], size: 1.2, lfe: 0.05, wet: 0.18, dir: () => 1, inside: pit(0.20, 1100, 1.0, 0.4, 0.05, 4) });
     const hose = E({ name: 'air hose', pos: [-1.0, 1.6, 1.1], size: 0.8, lfe: 0.02, wet: 0.16, dir: () => 1, inside: pit(0.22, 1500, 2.6, 0.4, 0.02, 3) });
@@ -64,8 +64,8 @@
       emitters: em, jets, firstView: 'beside', engines: eng, cart,
       flyby: { from: 1350, to: 1900, speed: 278, height: 50, side: 0, slant: 0.28, climb: 0.16, ref: 60 },
       views: {
-        beside: { trim: 4, at: [-9, 15, 0], ref: 15, facing: -Math.PI / 2 },
-        front: { trim: -6, at: [19, 3.5, 0], ref: 17, facing: Math.PI },
+        beside: { trim: 4, lift: 3, at: [-9, 15, 0], ref: 15, facing: -Math.PI / 2 },
+        front: { trim: -6, lift: 7, at: [19, 3.5, 0], ref: 17, facing: Math.PI },
         behind: { at: [-46, 19, 0], ref: 29, facing: -0.44 },
         cockpit: { inside: true },
         runway: { at: [400, 55, 0], ref: 55, fall: 1.15, facing: -Math.PI / 2 }, flyby: { fall: 0.85 },

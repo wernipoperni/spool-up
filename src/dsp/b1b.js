@@ -1,7 +1,7 @@
 // Rockwell B-1B Lancer: four General Electric F101-GE-102 with afterburner, side by side in two pairs.
 (F => {
   'use strict';
-  const { B, clamp, mix, smooth, Rng, Wander, NoiseBank, Tone, Emitter, Turbofan, Apu, Burst, roarOf } = F;
+  const { B, clamp, mix, smooth, Rng, Wander, NoiseBank, Tone, Emitter, Turbofan, Apu, Burst, roarOf, drowned } = F;
 
   // Sources: fan 50 blades, 1.14 m, 7,500 rpm at take-off, rated 7,996 (DTIC ADA112447, QCSEE); core speeds from NASA's QCSEE, which used the
   // F101 core; compressor blades of the CFM56, its civil brother; afterburner step +10 dB measured in the
@@ -19,16 +19,16 @@
   };
 
   F.planes.b1b = sim => {
-    const sr = sim.sr, rng = new Rng(101), wayOut = roarOf(140), E = o => new Emitter(sr, o), Y = [4.7, 3.0, -3.0, -4.7];
+    const sr = sim.sr, rng = new Rng(101), wayOut = roarOf(140, 15, F101), E = o => new Emitter(sr, o), Y = [4.7, 3.0, -3.0, -4.7];
     const eng = Y.map((y, i) => new Turbofan(sim, Object.assign({}, F101, { rpm1: 7650 + [0, 23, -17, 9][i], rpm2: 14460 + [0, -31, 22, 12][i], spool: 0.028 * (1 + [0, 0.05, -0.04, 0.02][i]) })));
     const apu = [new Apu(sim, { rpm: 39000 / 4, blades: [52, 60], level: 0.034 }), new Apu(sim, { rpm: 38800 / 4, blades: [52, 60], level: 0.034 })];
     const inletDir = x => 0.08 + 0.92 * smooth(-0.3, 0.5, x), nozzleDir = x => 0.55 - 0.45 * x;
     const pit = (g, lp, az, spread, lfe) => ({ cockpit: { g, lp, az, spread, lfe, wet: 0.12 } }), em = [], jets = [];
     for (const y of Y) {
       const s = Math.sign(y);
-      em.push(E({ name: 'inlet', pos: [2, y, 2.1], size: 1.4, lfe: 0.04, wet: 0.16, dir: inletDir, shade: () => 6500, /* the duct bends round radar baffles */ inside: pit(0.20, 1300, 2.5 * s, 0.5, 0.05) }),
+      em.push(E({ name: 'inlet', pos: [2, y, 2.1], size: 1.4, lfe: 0.04, wet: 0.16, dir: drowned(inletDir, eng[Y.indexOf(y)], 17, 4.5), shade: () => 6500, /* the duct bends round radar baffles */ inside: pit(0.20, 1300, 2.5 * s, 0.5, 0.05) }),
         E({ name: 'nozzle', pos: [-9.5, y, 2.4], size: 1.2, lfe: 0.20, wet: 0.18, dir: nozzleDir, inside: pit(0.35, 420, 2.8 * s, 0.6, 0.3) }));
-      jets.push({ pos: [-16, y * 1.15, 2.6], size: 7, lfe: 0.40, wet: 0.28, big: wayOut.big, fine: wayOut.fine, inside: pit(0.34, 210, 3.0 * s, 0.8, 0.5) });
+      jets.push({ pos: [-16, y * 1.15, 2.6], size: 7, lfe: 0.40, wet: 0.28, big: wayOut.big, fine: wayOut.fine, split: wayOut.split, inside: pit(0.34, 210, 3.0 * s, 0.8, 0.5) });
     }
     const apuE = [1, -1].map(s => E({ name: 'apu', pos: [-3, 3.9 * s, 1.6], size: 0.8, lfe: 0.05, wet: 0.18, dir: () => 1, inside: pit(0.22, 900, 2.6 * s, 0.4, 0.05) }));
     const air = E({ name: 'airframe', pos: [0, 0, 3], size: 18, lfe: 0.15, wet: 0.1, dir: () => 1, inside: pit(1.3, 3000, 0, 1, 0.15) });
@@ -42,11 +42,11 @@
       emitters: em, jets, firstView: 'beside', engines: eng, apu,
       flyby: { from: 1250, to: 2000, speed: 265, height: 70, side: 0, slant: 0.22, climb: 0.10, ref: 75 },
       views: {
-        beside: { trim: 2, at: [-15, 24, 0], ref: 24, facing: -Math.PI / 2 },
-        front: { trim: -3.5, at: [32, 5, 0], ref: 28, facing: Math.PI },
+        beside: { trim: 2, lift: 5, at: [-15, 24, 0], ref: 24, facing: -Math.PI / 2 },
+        front: { trim: -3.5, lift: 8.5, at: [32, 5, 0], ref: 28, facing: Math.PI },
         behind: { at: [-75, 30, 0], ref: 48, facing: -0.44 },
         cockpit: { inside: true },
-        runway: { at: [420, 65, 0], ref: 65, fall: 1.15, facing: -Math.PI / 2 }, flyby: { fall: 0.85 },
+        runway: { trim: 5, at: [420, 65, 0], ref: 65, fall: 1.15, facing: -Math.PI / 2 }, flyby: { fall: 0.85 },
       },
       perf: { accel: 3.6, vr: 90, climb: 24, vmax: 260 },
       thrust: () => eng.reduce((a, e) => a + Math.pow(e.n1, 2) * (0.56 + 0.44 * e.ab), 0) / 4,

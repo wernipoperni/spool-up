@@ -45,7 +45,7 @@
       if (s.chr) return `Emergency afterburner: a second pump, the compressor at 106%. ${Math.ceil(s.left)} seconds are left.`;
       if (e.ab > 0.1) return s.left <= 0 ? 'The three minutes are over, the emergency mode is off. This is the normal afterburner.' : elsewhere(s) || 'Afterburner. No cool air wraps this jet, so it tears at the air with bare, hard shocks.';
       if (e.running && e.n1 < 50) return 'Idle: the howl comes from the air intake in the nose, the dry hiss from the bare jet at the back.';
-      return jetHear(s, { buzz: 74, apu: s.pump ? 'The hum is the fuel pump. Everything waits for the start button.' : 'The gyros run on the battery. Nothing burns yet.', starter: 'The electric starter turns the core.', tip: n => rush(n / 100 * 11150 / 60 * Math.PI * 0.77, n / 100) });
+      return jetHear(s, { buzz: 74, hidden: true, apu: s.pump ? 'The hum is the fuel pump. Everything waits for the start button.' : 'The gyros run on the battery. Nothing burns yet.', starter: 'The electric starter turns the core.', tip: n => rush(n / 100 * 11150 / 60 * Math.PI * 0.77, n / 100) });
     },
     dials: [['N1', 'n1', 110, '%', 102], ['N2', 'n2', 110, '%'], ['EGT', 'egt', 900, ' °C']],
     // cone, lip of the intake, slim body, delta wing, tailplane with the little rods at its tips, nozzle
