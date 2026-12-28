@@ -22,8 +22,12 @@ so that nothing gets uploaded without somebody having seen this list. A fixed po
 - A-10: start, idle and howl follow films of real ones. At takeoff it is about 9 dB(A) quieter than the F-4, in published measurements 16. Standing beside it at full power it is 4 to 5 dB(A) quieter, no measurement of that was found. The gun is about 10 dB too bright between 800 Hz and 1.6 kHz, and in the cockpit you cannot hear it, because the listening place cannot be changed during a flight.
 - Me 262: the whole start and the idle follow a film of a real one with its original engines, within 2 Hz. Everything above idle is estimated, no recording of it was found.
 
+- F-14, night view and sonic boom: strength and length of the bang follow a NASA formula with the values of the F-14 itself. Estimated: the two smaller pressure jumps inside it, the echo from the hills, and shape, size and density of the vapour cloud. Right after the bang you should also hear the approach a second time, backwards; only the roar does that, whistles and hums are left out.
+- F-14: in the normal fly-by the rush of the air is 2 to 5 dB louder than the afterburner, it should be the other way round.
+
 ## Could be better
 
+- Only the F-14 can be seen flying so far, all others still show the engine and a small map during a flight.
 - Piston engines at idle almost vanish on laptop speakers. There is a switch for that under Sound ("Small speakers"), but you have to find it yourself, a browser cannot tell what speakers it plays on.
 - Pumps and motors stand out as steady tones while the engines are off: hydraulic pumps of the 777 and A380, flap motor of the 747, fuel pump of the Corsair. Real ones can be heard too, but how loud they are here was never compared with a recording.
 
@@ -35,6 +39,8 @@ so that nothing gets uploaded without somebody having seen this list. A fixed po
 - Nobody has listened to the changes of 25 December 2026 yet: starters of P-51, Spitfire and Bf 109, start cart of the SR-71, hum of the An-225, loudness of all jets and airliners, crackle in stereo.
 - Nobody has listened to the changes of 27 December 2026 yet: all six afterburner jets from beside and from the front, their fly-bys, the An-225 from outside, the whole Vulcan, the start of the 777, the 747 and the A380, the start cart of the SR-71, every take-off (the ground now sounds like grass instead of concrete).
 - Nobody has listened to the changes of 28 December 2026 yet: the start of every fly-by, takeoffs of the B-1B (louder), the A-10 and the F-4 (quieter), the MiG-29 at full power from the front (its buzz-saw is weaker), the F-35B while its lift fan starts (14 seconds instead of 11), the fly-bys of Spitfire, P-51, Corsair and Bf 109 (brighter and 2 to 6 dB louder), the gun of the A-10 (deeper, a little quieter) and its engines at full power, the whistles of the MiG-21 (lower), the Vulcan with the lever pulled back in flight, the bass in stereo, and the small-speakers switch, which was never tried on a real laptop.
+- The sonic boom was heard once on the 5.1 system it was made for ("quite good"), never next to a recording of a real one. In stereo, on headphones and on small speakers nobody has heard it.
+- The night view of the F-14 was run in Firefox and Edge on one computer only. It was never tried on a phone or on a slow graphics chip. If it is too slow there, it lowers its own resolution.
 - Nobody has listened to: Saturn V, F-35B, V-1, Me 262, A-10 and its gun, MiG-29, F-104, F-4, Harrier, B-52, Vulcan, Viggen, MiG-21, B-17, Apache, Space Shuttle, the sliders for the fly-by.
 - SR-71: the start cart and a fly-by were compared with films, idle and take-off were not, no usable recording was found.
 - Tones that howl or wobble were searched for in 5.1 on all 28 aircraft, partly in the version before the last changes. Nothing was found that is not meant to be there.

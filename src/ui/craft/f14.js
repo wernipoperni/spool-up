@@ -50,7 +50,8 @@
     wing: { pivot: [0, 2.72], pts: [[0.72, 2.3], [-1.85, 9.45], [-2.15, 9.77], [-3.05, 9.72], [-3.25, 3.3], [-2.9, 2.3]], from: 0, to: 48 },
     pods: [-1.4, 1.4].map(y => ({ x: -1.9, y, w: 1.1, l: 6.3 })), box: [15, -22, 13.6], tail: null,
     pass: [1000, 50, 250, 1100], // fly-by: km/h, metres, slowest, fastest
-    fly: 'Low, wings swept back, full afterburner: 1,000 km/h, 50 m above you. First you see it, then you hear it.', speed: 1,
+    fly: 'Low, wings swept back, full afterburner: 1,000 km/h, 50 m up, right past you. First you see it, then you hear it.', speed: 1,
+    boom: ['Mach 1.2. It is faster than its own sound, so you hear nothing yet.', 'That was the bang: the wall of air it drags along has just swept over you.', 'The roar only comes behind it. What still rumbles is the bang, coming back from the hills.'],
     away: { runway: [400, 55], reach: 1350, size: 3.1, turn: 0.28 },
   };
 

@@ -14,6 +14,7 @@ There is not a single sound recording in here. Your browser works out every soun
 - Push the levers, light the afterburner, sweep the wings, drop the nose, fire a starter cartridge, hover on a lift fan, count down a Space Shuttle or a Saturn V.
 - Listen from different places: in front, beside, behind, in the cockpit.
 - Stand beside the runway at takeoff, or let it fly over your head at a speed and height of your choice.
+- Watch the F-14 Tomcat fly at night and let it pass faster than sound: silence, then the bang, then the roar. The other aircraft don't have this view yet.
 - Plays in 5.1 surround where the browser offers six channels, otherwise in stereo, with a switch for small speakers.
 
 | | |
@@ -26,7 +27,7 @@ There is not a single sound recording in here. Your browser works out every soun
 | Piston engines | Spitfire, P-51 Mustang, Bf 109, F4U Corsair, B-17 |
 | Others | AH-64 Apache, Space Shuttle, Saturn V |
 
-30 more are in the list with a picture, but have no engine yet.
+32 more are in the list with a picture, but have no engine yet.
 
 ## Feedback wanted
 

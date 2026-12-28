@@ -289,6 +289,36 @@
     }
   }
 
+  // The bang of an aircraft that is faster than its own sound. It drags a cone of squeezed air along; where the cone sweeps over you, the pressure
+  // jumps up at the nose, sinks below normal and jumps back at the tail. Strength over distance and length: Carlson, NASA TP-1122 (1978), equations 1
+  // and 2, with the shape factor of the F-14 from its figure 4: about 5,000 Pa at 80 m, no loudspeaker comes near that. So close by the wave is as
+  // long as the aircraft. An F-4 at Mach 1.26 and 95 feet: 144 psf, 6,900 Pa (Nixon and others, 1968). The two smaller jumps in between, from the
+  // intakes and the wings, are estimated: they only grow together with the outer ones further away.
+  class Boom {
+    constructor(sr, f, t0, h, seed) {
+      const { speed: V, slant, side, height, from, long } = f, r = new Rng(seed), fc = Math.cos(slant), fs = -Math.sin(slant), late = Math.sqrt(V * V - C0 * C0) / (V * C0), lean = Math.sqrt(V * V / (C0 * C0) - 1);
+      const P = [[0, 0], [0, 1], [0.36, 0.30], [0.36, 0.62], [0.70, -0.22], [0.70, 0.02], [1, -0.95], [1, 0]], n = Math.round(1.06 * long / V * sr), at = u => { if (u <= 0 || u >= 1) return 0; let k = P.length - 1; while (P[k - 1][0] > u || P[k][0] === P[k - 1][0]) k--; return mix(P[k - 1][1], P[k][1], (u - P[k - 1][0]) / (P[k][0] - P[k - 1][0])); };
+      this.sr = sr; this.wave = new Float32Array(n + 6); for (let i = 0; i < n + 6; i++) { let y = 0; for (let q = -8; q <= 8; q++) y += at((i - 3 + q * 0.25) / n) * (9 - Math.abs(q)) / 81; this.wave[i] = y; }
+      // when the cone reaches a place, how far that is from the flight path, and where on the path the sound came from
+      const reach = (x, y, z) => { const a = x * fc + (y - side) * fs, D = Math.hypot((y - side) * fc - x * fs, height - z); return { t: t0 + (from + a - long * 0.52) / V + D * late, D, s: a - D / lean }; };
+      const you = reach(0, 0, h), soil = reach(0, 0, -h), az = Math.atan2(you.s * fs + side, you.s * fc), loud = D => Math.pow(you.D / D, 0.75); this.t = you.t; this.list = [];
+      const put = (t, g, az, spread, lfe, wet, cut) => this.list.push({ n: Math.round(t * sr), g, az, spread, lfe, wet, a: new OnePole().set(sr, cut), b: new OnePole().set(sr, cut * 1.7) });
+      put(you.t, 1, az, 0.62, 0.85, 0.35, 21000); put(soil.t, 0.7 * loud(soil.D), az, 0.62, 0.5, 0.2, 2600);
+      // It comes back from everything the cone sweeps over afterwards: hangars and tower beyond the runway, then woods and hills all around. First from behind, in the end from far ahead.
+      const back = (x, y, size, cut) => { const q = reach(x, y, 4), d = Math.hypot(x, y); put(q.t + d / C0, loud(q.D) * size / d, Math.atan2(y, x), 0.25, 0.5, 0.4, cut); };
+      const L = side * fc + 210, u = side * fs; for (const [a, size] of [[190, 26], [250, 26], [310, 26], [96, 12]]) back((a - u) * fc - L * fs, (a - u) * fs + L * fc, size, 3200);
+      for (let k = 0; k < 90; k++) { const w = r.next() * Math.PI, d = 260 * Math.pow(9, (r.next() + 1) / 2); back(d * Math.cos(w), d * Math.sin(w), (30 + 0.05 * d) * (0.6 + 0.4 * r.next()), clamp(420000 / d, 160, 1500)); }
+    }
+    add(t, D, E, turn, gain) {
+      const now = Math.round(t * this.sr), W = this.wave, pg = this.pg || (this.pg = new Float64Array(6));
+      for (const q of this.list) {
+        const i0 = now - q.n; if (i0 <= -B || i0 > W.length + 1500) continue; pan(q.az - turn, q.spread, pg);
+        const g = q.g * gain, [a, b, c, , x, y] = pg;
+        for (let j = Math.max(0, -i0); j < B; j++) { const i = i0 + j, v = q.b.run(q.a.run(i < W.length ? W[i] : 0)) * g; D[0][j] += v * a; D[1][j] += v * b; D[2][j] += v * c; D[4][j] += v * x; D[5][j] += v * y; D[3][j] += v * q.lfe; E[j] += v * q.wet; }
+      }
+    }
+  }
+
   const planes = {};
 
   class Sim {
@@ -318,20 +348,21 @@
       else if (name === 'format') { if (this.t < 0.05) this.format = v; else this.turnTo = v; } // while it sounds, the change hides in a short dip
       else if (name === 'volume') this.volume = v; else if (name === 'sub') this.sub = v; else if (name === 'small') this.small = v ? 1 : 0;
       else if (name === 'click') this.panel.hit(v);
-      else if (name === 'flyby') { if (!this.fly) { this.next = 'flyby'; this.path = v && v.speed ? v : null; } } // 1 = as the aircraft likes it, or { speed in m/s, height in m }
+      else if (name === 'follow') this.follow = !!v; // while it flies, the listener turns towards what the eyes see
+      else if (name === 'flyby') { if (!this.fly) { this.next = 'flyby'; this.path = v && (v.speed || v.side || v.boom) ? v : null; } } // 1 = as the aircraft likes it, { speed in m/s, height in m, side = metres past the listener's left }, or { boom: 1 } = faster than sound
       else if (name === 'takeoff') { if (this.motion === 'stand' && !this.fly) this.motion = 'roll'; }
       else if (name === 'reset') { if (this.motion !== 'stand') { this.home = true; this.next = this.next || this.view; } }
       else this.plane.control(name, v);
     }
 
     state() {
-      return Object.assign({ view: this.view, t: this.t, meter: Array.from(this.meter), fly: this.fly ? this.fly.where : null, motion: this.motion, speed: this.fly ? this.fly.f.speed : this.speed, place: Array.from(this.now), leaving: !!this.next, gearUp: this.gearUp }, this.plane.state());
+      return Object.assign({ view: this.view, t: this.t, meter: Array.from(this.meter), fly: this.fly ? this.fly.where : null, motion: this.motion, speed: this.fly ? this.fly.f.speed : this.speed, place: Array.from(this.now), leaving: !!this.next, gearUp: this.gearUp, rise: this.rise, path: this.fly ? Object.assign({ t0: this.fly.t0, bang: this.fly.boom ? this.fly.boom.t : null }, this.fly.f) : null }, this.plane.state());
     }
 
     switchView() {
       const v = this.next, landed = v !== 'flyby' && (this.home || !!this.fly); this.next = null;
       if (this.home || v === 'flyby') { this.home = false; this.motion = 'stand'; this.speed = 0; this.gearUp = 0; this.now.fill(0); this.hist.fill(0); }
-      if (v === 'flyby') { this.back = this.view; this.view = 'flyby'; const f = this.path ? this.own(this.plane.flyby, this.path) : this.plane.flyby; this.fly = { t0: this.t, f, len: f.from / f.speed + f.to / f.speed, where: 0 }; }
+      if (v === 'flyby') { this.back = this.view; this.view = 'flyby'; const q = this.path, f = q && q.boom && this.plane.boom ? this.plane.boom : q ? Object.assign(q.speed ? this.own(this.plane.flyby, q) : Object.assign({}, this.plane.flyby), q.side ? { side: q.side } : {}) : this.plane.flyby; this.fly = { t0: this.t, f, fast: f.speed > C0, len: f.from / f.speed + f.to / f.speed, where: 0 }; }
       else { this.view = v; if (this.fly) { this.fly = null; this.now.fill(0); this.hist.fill(0); } }
       if (this.fly) { let s = 0; const p = this.now; for (let k = 0; k < 40; k++) { this.course(this.t - s, p); s = Math.min(FAR / this.sr, Math.hypot(p[0], p[1], p[2]) / C0); } this.lead = Math.min(2040, Math.ceil(s * this.sr / B) + 4); this.course(this.t, p); } else this.lead = 0;
       for (const e of this.em) e.d = -1;
@@ -346,7 +377,7 @@
     ahead(out) {
       const dt = B / this.sr, n = Math.min(10, this.lead); this.lead -= n; this.fly.t0 = this.t + dt;
       for (let i = 0; i < n; i++) { this.plane.step(dt, this); for (const e of this.em) e.buf.fill(0); this.plane.render(B, this); for (const e of this.em) if (e.outside) e.line.push(e.buf); }
-      for (const b of this.dry) b.fill(0); this.master(out, 0); this.t += dt; if (this.lead) return; this.refill = true;
+      for (const b of this.dry) b.fill(0); this.master(out, 0); this.t += dt; if (this.lead) return; this.refill = true; if (this.fly.fast) this.fly.boom = new Boom(this.sr, this.fly.f, this.fly.t0, 1.7, 5);
       for (let k = 0; k < 2048; k++) { const i = ((this.hi - k + 4096) & 2047) * 3; this.course(this.t - (k + 1) * dt, this.hist.subarray(i, i + 3)); }
     }
 
@@ -375,10 +406,23 @@
       for (let c = 0; c < 3; c++) out[c] = h[a + c] + (h[b + c] - h[a + c]) * f;
     }
 
+    // where the listener looks: ahead, or after the aircraft with the small delay of a turning head
+    facing(V) {
+      if (!this.follow || V.inside || (!this.fly && this.motion === 'stand')) return V.facing || 0;
+      const q = this.place(this.t - 0.045, this._l || (this._l = [0, 0, 0])) || this._l, ear = this.fly ? [0, 0] : V.at || [0, 0]; return Math.atan2(q[1] - ear[1], q[0] - ear[0]);
+    }
+
     // the listener's own speed and height: slower takes longer, higher starts further away; sound that is on its way for more than five seconds is not kept
     own(f, { speed, height }) {
       const k = Math.sqrt(speed / f.speed), far = Math.sqrt(Math.max(1, 1780 * 1780 - height * height));
       return Object.assign({}, f, { speed, height, from: Math.min(far, Math.max(f.from * k, height * 3)), to: Math.min(far * 0.94, Math.max(f.to * k, height * 3)) });
+    }
+
+    // Faster than sound: nothing is heard until the cone arrives, from then on two moments at once, one from further and further back. x, y, z = where
+    // it is now, seen from the listener. Gives the travel times in seconds, the later moment first, or null.
+    two(x, y, z, fc, fs) {
+      const V = this.fly.f.speed, a = V * V - C0 * C0, b = V * (x * fc + y * fs), q = b * b - a * (x * x + y * y + z * z), T = this._t || (this._t = [0, 0]); if (b <= 0 || q < 0) return null;
+      const w = Math.sqrt(q); T[0] = Math.max((b - w) / a, 1 / C0); T[1] = (b + w) / a; return T;
     }
 
     // flying past: straight line, from behind over the listener's head
@@ -398,7 +442,7 @@
       const f0 = this.fade; if (this.next) { this.fade = Math.max(0, this.fade - dt / 0.12); } else this.fade = Math.min(1, this.fade + dt / 0.25);
       for (const b of this.dry) b.fill(0); this.wide.fill(0); this.wet.fill(0);
       if (V.inside) this.indoors(); else this.outdoors(V);
-      if (this.jets.length) this.thunder(V); this.panel.add(this.dry);
+      if (this.jets.length) this.thunder(V); if (this.fly && this.fly.boom) this.fly.boom.add(this.t, this.dry, this.wet, this.facing(V), this.fly.f.loud); this.panel.add(this.dry);
 
       // wide part and echo
       const room = V.inside ? this.hull : this.field, wg = V.wet === undefined ? 1 : V.wet, D = this.dry, rv = room.v;
@@ -416,14 +460,17 @@
 
     outdoors(V) {
       const sr = this.sr, p = this._p || (this._p = [0, 0, 0]), pg = this.pg, D = this.dry, fly = this.fly, moving = !!fly || this.motion !== 'stand';
-      const ear = V.at || [0, 0, 0], h = V.ear || 1.7, ref = fly ? fly.f.ref : V.ref, turn = V.facing || 0, soft = moving || this.view === 'runway';
+      const ear = V.at || [0, 0, 0], h = V.ear || 1.7, ref = fly ? fly.f.ref : V.ref, turn = this.facing(V), soft = moving || this.view === 'runway';
       const fc = fly ? Math.cos(fly.f.slant) : 1, fs = fly ? -Math.sin(fly.f.slant) : 0;
       for (const e of this.em) {
         if (!e.outside) continue;
         e.line.push(e.buf);
         // find the moment the sound heard now was sent out
         let back = e.d < 0 ? 0 : e.d / sr, x = 0, y = 0, z = 0, r = 1;
-        for (let k = 0; k < (moving ? 4 : 1); k++) {
+        if (fly && fly.fast) {
+          this.place(this.t, p); x = p[0] + e.pos[0] * fc - e.pos[1] * fs; y = p[1] + e.pos[0] * fs + e.pos[1] * fc; z = p[2] + e.pos[2] - h; const T = this.two(x, y, z, fc, fs); if (!T) { e.d = -1; e.age = 0; continue; }
+          back = T[0]; x -= fc * fly.f.speed * back; y -= fs * fly.f.speed * back; r = Math.max(1, Math.hypot(x, y, z)); e.age += B / sr;
+        } else for (let k = 0; k < (moving ? 4 : 1); k++) {
           if (moving) this.place(this.t - back, p); else p.fill(0);
           if (fly) { x = p[0] + e.pos[0] * fc - e.pos[1] * fs; y = p[1] + e.pos[0] * fs + e.pos[1] * fc; z = p[2] + e.pos[2] - h; }
           else { x = p[0] + e.pos[0] - ear[0]; y = p[1] + e.pos[1] - ear[1]; z = p[2] + e.pos[2] - h; }
@@ -431,7 +478,7 @@
         }
         const d = Math.min(back * sr, FAR), zg = z + 2 * h, rg = Math.max(1, Math.hypot(x, y, zg)), d2 = Math.min(rg / C0 * sr, FAR);
         // angle between the nose and the way to the listener
-        const ax = -(x * fc + y * fs) / r, ay = -(y * fc - x * fs) / r, dir = e.dir(ax, ay, -z / r), level = dir * fade(ref, r, V.fall) * (1 - smooth(FAR * (fly && ax > 0 ? 0.5 : 0.86), FAR * 0.99, back * sr)); e.ax = ax; // what comes from too far away to be kept swells in slowly
+        const ax = -(x * fc + y * fs) / r, ay = -(y * fc - x * fs) / r, dir = e.dir(ax, ay, -z / r), level = dir * fade(ref, r, V.fall) * (1 - smooth(FAR * (fly && ax > 0 ? 0.5 : 0.86), FAR * 0.99, back * sr)) * (fly && fly.fast ? smooth(0, 0.06, e.age) : 1); e.ax = ax; // what comes from too far away to be kept swells in slowly
         const az = Math.atan2(y, x) - turn, el = Math.asin(clamp(z / r, -1, 1));
         const spread = clamp(e.size / r * 0.9 + Math.max(0, el - 0.35) * 0.75, 0, 0.92);
         pan(az, spread * 0.55, pg);
@@ -462,16 +509,19 @@
     // direction and delay follow the aircraft.
     thunder(V) {
       const sr = this.sr, p = this._q || (this._q = [0, 0, 0]), pg = this.pg, M = this.mean, fly = this.fly, moving = !!fly || this.motion !== 'stand', K = [0, 1, 2, 4, 5], v8 = this._v || (this._v = new Float64Array(8)), cut5 = this._c || (this._c = new Float64Array(5));
-      const ear = V.at || [0, 0, 0], h = V.ear || 1.7, ref = fly ? fly.f.ref : V.ref, turn = V.facing || 0, fc = fly ? Math.cos(fly.f.slant) : 1, fs = fly ? -Math.sin(fly.f.slant) : 0;
+      const ear = V.at || [0, 0, 0], h = V.ear || 1.7, ref = fly ? fly.f.ref : V.ref, turn = this.facing(V), fc = fly ? Math.cos(fly.f.slant) : 1, fs = fly ? -Math.sin(fly.f.slant) : 0;
       for (const m of M) m.fill(0); let all = 0, gap = 0, far = 0, wet = 0, lfe = 0, lp = 0, flat = 0;
-      for (let i = 0; i < this.jets.length; i++) {
-        const J = this.jets[i], hist = this.past[i]; let big = 1, fine = 1, az, spread, r = 1, w1 = J.wet, w2 = J.lfe, cut = 16000, dg = 0, sine = 1;
+      for (let i = 0, many = this.jets.length; i < many * (fly && fly.fast ? 2 : 1); i++) {
+        const J = this.jets[i % many], hist = this.past[i % many]; let big = 1, fine = 1, az, spread, r = 1, w1 = J.wet, w2 = J.lfe, cut = 16000, dg = 0, sine = 1;
         if (V.inside) {
           const w = J.inside[this.view]; if (!w) continue; for (let k = 0; k < 8; k++) v8[k] = J.now[k];
           big = fine = w.g; az = w.az; spread = w.spread; cut = w.lp; w1 = w.wet || 0.2; if (w.lfe !== undefined) w2 = w.lfe;
         } else {
           let back = J.d || 0, x = 0, y = 0, z = 0;
-          for (let k = 0; k < (moving ? 4 : 2); k++) {
+          if (fly && fly.fast) {
+            this.place(this.t, p); x = p[0] + J.pos[0] * fc - J.pos[1] * fs; y = p[1] + J.pos[0] * fs + J.pos[1] * fc; z = p[2] + J.pos[2] - h; const T = this.two(x, y, z, fc, fs); if (!T) continue;
+            back = T[i < many ? 0 : 1]; if (back * sr > FAR * 0.99) continue; x -= fc * fly.f.speed * back; y -= fs * fly.f.speed * back; r = Math.max(1, Math.hypot(x, y, z));
+          } else for (let k = 0; k < (moving ? 4 : 2); k++) {
             if (moving) this.place(this.t - back, p); else p.fill(0);
             if (fly) { x = p[0] + J.pos[0] * fc - J.pos[1] * fs; y = p[1] + J.pos[0] * fs + J.pos[1] * fc; } else { x = p[0] + J.pos[0] - ear[0]; y = p[1] + J.pos[1] - ear[1]; } z = p[2] + J.pos[2] - h;
             r = Math.max(1, Math.hypot(x, y, z)); back = r / C0;
@@ -479,7 +529,7 @@
           J.d = back; const q = clamp(back * sr / B, 0, 2040) | 0, at = ((this.hi - q + 4096) & 2047) * 8; for (let k = 0; k < 8; k++) v8[k] = hist[at + k];
           const ax = clamp(-(x * fc + y * fs) / r, -1, 1), chi = Math.acos(ax) * 57.29578, el = Math.asin(clamp(z / r, -1, 1));
           // flying makes the noise ahead stronger and the noise behind weaker
-          const air = clamp(this.motion === 'stand' && !fly ? 0 : (fly ? fly.f.speed : this.speed) / 260, 0, 1), flight = db(air * (3.5 * (1 + ax) - 1.5 * (1 - ax))), level = fade(ref, r, V.fall) * flight;
+          const air = clamp(this.motion === 'stand' && !fly ? 0 : (fly ? fly.f.speed : this.speed) / 260, 0, 1), flight = db(air * (3.5 * (1 + ax) - 1.5 * (1 - ax))), level = fade(ref, r, V.fall) * flight * (i < many ? 1 : 1 - smooth(FAR * 0.5, FAR * 0.99, back * sr));
           fine = J.fine(chi, v8) * level; if (J.split) { J.split(chi, v8, cut5, air); cut5[0] *= level; cut5[1] *= level; fine *= cut5[4]; } else big = J.big(chi, v8) * level; az = Math.atan2(y, x) - turn; spread = clamp(0.30 + J.size / r * 0.8 + Math.max(0, el - 0.3) * 0.7, 0, 0.92); cut = clamp(30000 / (1 + r / 90), 1500, 17000);
           const rg = Math.hypot(x, y, z + 2 * h); dg = (rg - r) / C0 * sr; sine = clamp((z + 2 * h) / Math.max(1, rg), 0, 1); w1 *= Math.min(1.2, r / ref);
         }
@@ -573,5 +623,5 @@
     }
   }
 
-  g.FlightSound = { B, TAU, clamp, mix, smooth, db, effort, Rng, Wander, OnePole, SVF, NoiseBank, Steepen, RotorTable, Tone, Line, Lobe, LARGE, FINE, Roar, Allpass, Emitter, Room, Sim, planes, pan };
+  g.FlightSound = { B, TAU, clamp, mix, smooth, db, effort, Rng, Wander, OnePole, SVF, NoiseBank, Steepen, RotorTable, Tone, Line, Lobe, LARGE, FINE, Roar, Boom, Allpass, Emitter, Room, Sim, planes, pan };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

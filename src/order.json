@@ -19,6 +19,9 @@
   "ui/draw.js",
   "ui/planes.js",
   "ui/craft/*.js",
+  "ui/flight.js",
+  "ui/hull/*.js",
+  "ui/scene.js",
   "ui/list.js",
   "ui/audio.js",
   "ui/app.js"

@@ -62,6 +62,8 @@
 
     return {
       emitters: em, jets, firstView: 'beside', engines: eng, cart,
+      // Mach 1.2 is the most it does down low (Aerospaceweb: 1,470 km/h at sea level)
+      boom: { from: 1700, to: 3000, speed: 408, height: 60, side: 60, slant: 0.28, climb: 0, ref: 125, long: 19.1, loud: 1.6 },
       flyby: { from: 1350, to: 1900, speed: 278, height: 50, side: 0, slant: 0.28, climb: 0.16, ref: 60 },
       views: {
         beside: { trim: 4, lift: 3, at: [-9, 15, 0], ref: 15, facing: -Math.PI / 2 },
@@ -114,7 +116,7 @@
           grind.shape(f => 0.022 * sweepRun * Math.exp(-0.3 * Math.pow(Math.log2(f / 420), 2))); roll.shape(f => (s.motion === 'roll' ? 0.045 * clamp(v, 0, 1.2) : 0) * Math.exp(-0.25 * Math.pow(Math.log2(f / 85), 2)));
           rush.shape(f => 0.010 * blow * Math.exp(-0.30 * Math.pow(Math.log2(f / (1500 + 3600 * turn)), 2))); gas.shape(f => 0.034 * move * Math.exp(-0.35 * Math.pow(Math.log2(f / 3400), 2)));
         }
-        cool.add(pod.buf, 1, len); wind.add(air.buf, 1, len); grind.add(wing.buf, 1, len); roll.add(wing.buf, 1, len); clunk.add(wing.buf, len); rush.add(hose.buf, 1, len); gas.add(roof.buf, 1, len); latch.add(roof.buf, len);
+        cool.add(pod.buf, 1, len); wind.add(air.buf, s.fly && s.fly.fast ? 0.35 : 1, len); grind.add(wing.buf, 1, len); roll.add(wing.buf, 1, len); clunk.add(wing.buf, len); rush.add(hose.buf, 1, len); gas.add(roof.buf, 1, len); latch.add(roof.buf, len);
         hum[0].add(pod.buf, 400, 0.0045 * power, 0.03, len); hum[1].add(pod.buf, 1200, 0.0012 * power, 0.03, len);
         const w = sweepRun * (0.85 + 0.15 * big); drive[0].add(wing.buf, 160 + 470 * w, 0.034 * sweepRun, 0.10, len); drive[1].add(wing.buf, 390 + 1190 * w, 0.020 * sweepRun, 0.10, len); drive[2].add(wing.buf, 52 + 60 * w, 0.030 * sweepRun, 0.12, len);
       },

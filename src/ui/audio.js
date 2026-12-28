@@ -23,7 +23,7 @@ const Output = (() => {
       try {
         await ctx.audioWorklet.addModule(u()); const node = new AudioWorkletNode(ctx, name, { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [6] });
         node.port.onmessage = e => say(e.data); node.onprocessorerror = () => say({ dead: true }); node.connect(to);
-        return { kind: 'audio thread', send: m => node.port.postMessage(m), stop: () => { node.port.onmessage = null; node.disconnect(); } };
+        return { kind: 'audio thread', late: 0.03, send: m => node.port.postMessage(m), stop: () => { node.port.onmessage = null; node.disconnect(); } };
       } catch (e) { last = e; }
     }
     throw last;
@@ -43,7 +43,7 @@ const Output = (() => {
       try {
         const w = new Worker(u()); await new Promise((ok, no) => { w.onmessage = ok; w.onerror = () => no(new Error('worker refused')); setTimeout(() => no(new Error('worker does not answer')), 2500); });
         const q = queue(ctx, to, 2048, 0.2, (n, buf) => w.postMessage({ n, buf }, buf ? buf.map(x => x.buffer) : [])); w.onmessage = ({ data }) => data.buf ? q.push(data.buf) : data.say ? say(data.say) : q.pump(); w.onerror = () => say({ dead: true }); w.postMessage({ rate: ctx.sampleRate });
-        return { kind: 'worker', send: msg => w.postMessage({ msg }), stop: () => { q.stop(); w.terminate(); } };
+        return { kind: 'worker', late: 0.2, send: msg => w.postMessage({ msg }), stop: () => { q.stop(); w.terminate(); } };
       } catch (e) { last = e; }
     }
     throw last;
@@ -52,7 +52,7 @@ const Output = (() => {
   const here = () => { if (!window.FlightSound) { const s = document.createElement('script'); s.textContent = code(); document.head.append(s); } return window.FlightSound; };
   async function viaPage(ctx, to, say) {
     const d = new (here().Desk)(ctx.sampleRate, say), q = queue(ctx, to, 2048, 0.35, (n, b) => { b = b || Array.from({ length: 6 }, () => new Float32Array(n)); d.render(b, 0, n); q.push(b); }), t = setInterval(q.pump, 25);
-    return { kind: 'page', send: m => d.message(m), stop: () => { q.stop(); clearInterval(t); } };
+    return { kind: 'page', late: 0.35, send: m => d.message(m), stop: () => { q.stop(); clearInterval(t); } };
   }
   // everything moves, nothing sounds: for looking only, or when there is no sound device
   function silent(say) {

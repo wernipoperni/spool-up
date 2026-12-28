@@ -29,30 +29,10 @@
   "license": "CC BY 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Japan_Airlines_Boeing_787-9_JA867J_after_departing_Runway_33L_Boston_Feb_2025_3.jpg"
  },
- "a350": {
-  "artist": "Steve Lynes",
-  "license": "CC BY 2.0",
-  "page": "https://commons.wikimedia.org/wiki/File:EGLF_-_Airbus_A350-941_-_F-WZNW.jpg"
- },
- "b777x": {
-  "artist": "SounderBruce",
-  "license": "CC BY-SA 4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Boeing_777X_flyover_at_2025_Seafair_-_01.jpg"
- },
  "a320": {
   "artist": "Pedro Aragão",
   "license": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Airbus_A320-214,_Airbus_Industrie_JP7617615.jpg"
- },
- "b737": {
-  "artist": "4300streetcar",
-  "license": "CC BY 4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Delta_Boeing_737-800_N371DA_departing_Boston_June_2025.jpg"
- },
- "a220": {
-  "artist": "Romain COUPY",
-  "license": "CC BY-SA 4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Airbus_A220-300.jpg"
  },
  "b757": {
   "artist": "4300streetcar",
@@ -288,5 +268,35 @@
   "artist": "NASA; edited by jjron (tilt corrected)",
   "license": "Public domain",
   "page": "https://commons.wikimedia.org/wiki/File:STS120LaunchHiRes-edit1.jpg"
+ },
+ "stuka": {
+  "artist": "André Gerwing",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Junkers_Ju_87_G-2_(cn_494083,_RI%2BJK)_1990-05-03_Andre_Gerwing_Collection_ID_010024.jpg"
+ },
+ "lightning": {
+  "artist": "D. Miller",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:English_Electric_Lightning_(BAC).jpg"
+ },
+ "starship": {
+  "artist": "Steve Jurvetson",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sunset_in_the_Rocket_Garden_at_SpaceX_Starbase.jpg"
+ },
+ "lancaster": {
+  "artist": "Airwolfhound",
+  "license": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Avro_Lancaster_(52235808528).jpg"
+ },
+ "hunter": {
+  "artist": "Airwolfhound",
+  "license": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Hawker_Hunter_(53059365812).jpg"
+ },
+ "mi24": {
+  "artist": "Igor Dvurekov",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mil_Mi-24...,_Russia_-_Air_Force_AN1771791.jpg"
  }
 }

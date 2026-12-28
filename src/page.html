@@ -21,6 +21,13 @@
 <body>
 <canvas id="stage" aria-label="Cutaway drawing of the engine. Drag to turn it, scroll to zoom."></canvas>
 
+<canvas id="sky" aria-label="The aircraft at night, seen from beside the runway"></canvas>
+<div id="hud" aria-hidden="true">
+  <p><b id="hudspeed"></b><span id="hudheight"></span></p>
+  <p id="hudsay"></p>
+  <div><button type="button" class="line quiet" id="follow" title="Turns: the sound follows where you look. Fixed: you always look straight ahead, it comes from behind."></button><button type="button" class="line" id="hudback">Back to the stand</button></div>
+</div>
+
 <div id="app">
   <header>
     <div class="title">
@@ -76,6 +83,7 @@
       <button type="button" class="line" id="skip">Skip to idle <kbd>S</kbd></button>
       <button type="button" class="line" id="takeoff">Takeoff <kbd>T</kbd></button>
       <button type="button" class="line" id="flyby">Fly-by <kbd>F</kbd></button>
+      <button type="button" class="line" id="boom" title="Faster than its own sound: first silence, then the bang" hidden>Sonic boom <kbd>X</kbd></button>
       <button type="button" class="line quiet" id="passing" data-open="pass" title="Speed and height of the fly-by"></button>
       <button type="button" class="line" id="return" hidden>Back to the stand</button>
       <button type="button" class="line quiet" data-open="keys">Keys <kbd>H</kbd></button>
@@ -134,6 +142,7 @@
     <dt><kbd>1</kbd> to <kbd>6</kbd></dt><dd>Look into this engine</dd>
     <dt><kbd>V</kbd></dt><dd>Listen from the next place</dd>
     <dt><kbd>T</kbd>, <kbd>F</kbd></dt><dd>Takeoff, fly-by</dd>
+    <dt><kbd>X</kbd></dt><dd>Sonic boom (Tomcat)</dd>
     <dt><kbd>R</kbd>, <kbd>B</kbd></dt><dd>Reverse thrust, brake</dd>
     <dt><kbd>P</kbd></dt><dd>Primer (piston engines)</dd>
     <dt><kbd>C</kbd></dt><dd>All aircraft</dd>
